@@ -356,8 +356,9 @@ export default function StationBoard() {
             {/* Mobile View: High Contrast Cards */}
             <div className="block md:hidden p-3 space-y-3 bg-[#F8FAFD]">
               {trainList.map((tItem: any) => {
-                const isDelayed = tItem.delay_minutes > 5;
-                const isSevere = tItem.delay_minutes > 30;
+                const delayMins = Math.round(tItem.delay_minutes || 0);
+                const isDelayed = delayMins > 0;
+                const isSevere = delayMins > 30;
 
                 return (
                   <div
@@ -382,7 +383,7 @@ export default function StationBoard() {
                       <span className={`badge-neon text-[10px] ${
                         isSevere ? 'badge-severe' : isDelayed ? 'badge-delayed' : 'badge-on-time'
                       }`}>
-                        {tItem.delay_minutes > 0 ? `${formatDelay(tItem.delay_minutes)} ${t('min_delay')}` : t('on_time')}
+                        {delayMins > 0 ? `${formatDelay(delayMins)} ${t('min_delay')}` : t('on_time')}
                       </span>
                     </div>
 
@@ -413,9 +414,11 @@ export default function StationBoard() {
                         trainNumber={tItem.train_id}
                         trainName={tTrain(tItem.train_name)}
                         destination={tStation(tItem.destination_station)}
+                        scheduledTime={tItem.scheduled_time}
                         eta={tItem.predicted_time}
-                        delayMinutes={tItem.delay_minutes}
-                        platform={`PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
+                        delayMinutes={delayMins}
+                        platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
+                        type={tab === 'DEPARTURES' ? 'DEPARTURE' : 'ARRIVAL'}
                       />
                       <Link
                         to={`${trainBasePath}/${tItem.train_id}`}
@@ -446,8 +449,9 @@ export default function StationBoard() {
                 </thead>
                 <tbody className="divide-y divide-blue-50">
                   {trainList.map((tItem: any) => {
-                    const isDelayed = tItem.delay_minutes > 5;
-                    const isSevere = tItem.delay_minutes > 30;
+                    const delayMins = Math.round(tItem.delay_minutes || 0);
+                    const isDelayed = delayMins > 0;
+                    const isSevere = delayMins > 30;
 
                     return (
                       <tr key={tItem.train_id} className="hover:bg-blue-50/50 transition-colors">
@@ -493,7 +497,7 @@ export default function StationBoard() {
                           <span className={`font-mono font-bold ${
                             isSevere ? 'text-rose-600' : isDelayed ? 'text-amber-600' : 'text-emerald-700'
                           }`}>
-                            {formatDelay(tItem.delay_minutes, { prefixPlus: true, onTimeText: t('on_time') })}
+                            {formatDelay(delayMins, { prefixPlus: true, onTimeText: t('on_time') })}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-center">
@@ -501,9 +505,11 @@ export default function StationBoard() {
                             trainNumber={tItem.train_id}
                             trainName={tTrain(tItem.train_name)}
                             destination={tStation(tItem.destination_station)}
+                            scheduledTime={tItem.scheduled_time}
                             eta={tItem.predicted_time}
-                            delayMinutes={tItem.delay_minutes}
-                            platform={`PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
+                            delayMinutes={delayMins}
+                            platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
+                            type={tab === 'DEPARTURES' ? 'DEPARTURE' : 'ARRIVAL'}
                           />
                         </td>
                       </tr>

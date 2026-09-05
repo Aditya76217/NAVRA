@@ -8,7 +8,9 @@ interface AnnouncementAudioProps {
   trainName: string;
   destination: string;
   eta: string;
+  scheduledTime?: string;
   delayMinutes: number;
+  type?: 'ARRIVAL' | 'DEPARTURE';
   variant?: 'light' | 'dark';
   platform?: string;
 }
@@ -18,7 +20,9 @@ export default function AnnouncementAudio({
   trainName,
   destination,
   eta,
+  scheduledTime,
   delayMinutes,
+  type = 'ARRIVAL',
   variant = 'light',
   platform,
 }: AnnouncementAudioProps) {
@@ -63,28 +67,51 @@ export default function AnnouncementAudio({
     setTimeout(() => {
       let announcementText = '';
       const cleanPlatform = (platform || '').replace(/^(PF-?|Platform\s*)/i, '').trim() || '1';
+      const delayMins = Math.round(delayMinutes || 0);
+      const isDelayed = delayMins > 0;
+      const isDeparture = type === 'DEPARTURE';
 
       if (language === 'hi') {
         const spacedDigits = trainNumber.split('').join(' ');
         const spokenTrainName = tTrain(trainName);
         const spokenDestination = tStation(destination);
-        const spokenTime = formatTimeSpeechHi(eta);
-        const delayMins = Math.round(delayMinutes);
+        const spokenEtaTime = formatTimeSpeechHi(eta);
+        const rawSchedTime = scheduledTime ? formatTimeSpeechHi(scheduledTime) : '';
+        const cleanSchedHi = rawSchedTime.replace(/\s*पर$/, '');
 
-        if (delayMinutes > 5) {
-          announcementText = `कृपया ध्यान दीजिए। गाड़ी संख्या ${spacedDigits}, ${spokenTrainName}, ${spokenDestination} को जाने वाली, अपने निर्धारित समय से ${delayMins} मिनट की देरी से चल रही है। इसके अब ${spokenTime} प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है। यात्रियों को हुई असुविधा के लिए हमें खेद है।`;
+        if (isDelayed) {
+          const schedClause = cleanSchedHi ? `अपने निर्धारित समय ${cleanSchedHi} से ` : 'अपने निर्धारित समय से ';
+          const movementClause = isDeparture
+            ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} से रवाना होने की संभावना है।`
+            : `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है।`;
+
+          announcementText = `कृपया ध्यान दीजिए। गाड़ी संख्या ${spacedDigits}, ${spokenTrainName}, ${spokenDestination} को जाने वाली, ${schedClause}${delayMins} मिनट की देरी से चल रही है। इसके अब ${spokenEtaTime} ${movementClause} यात्रियों को हुई असुविधा के लिए हमें खेद है।`;
         } else {
-          announcementText = `कृपया ध्यान दीजिए। गाड़ी संख्या ${spacedDigits}, ${spokenTrainName}, ${spokenDestination} को जाने वाली, अपने सही समय पर चल रही है। इसके ${spokenTime} प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है। धन्यवाद।`;
+          const movementClause = isDeparture
+            ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} से रवाना होने की संभावना है।`
+            : `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है।`;
+
+          announcementText = `कृपया ध्यान दीजिए। गाड़ी संख्या ${spacedDigits}, ${spokenTrainName}, ${spokenDestination} को जाने वाली, अपने सही समय पर चल रही है। इसके ${spokenEtaTime} ${movementClause} धन्यवाद।`;
         }
       } else {
         const spacedDigits = trainNumber.split('').join(' ');
         const delayText = formatDelaySpeech(delayMinutes);
-        const spokenTime = formatTimeSpeechEn(eta) || formatTime12h(eta);
+        const spokenEtaTime = formatTimeSpeechEn(eta) || formatTime12h(eta);
+        const spokenSchedTime = scheduledTime ? (formatTimeSpeechEn(scheduledTime) || formatTime12h(scheduledTime)) : '';
 
-        if (delayMinutes > 5) {
-          announcementText = `May I have your attention please. Train number ${spacedDigits}, ${trainName}, to ${destination}, is running late by ${delayText}, and is now expected to arrive at ${spokenTime} on platform number ${cleanPlatform}. Inconvenience caused is deeply regretted.`;
+        if (isDelayed) {
+          const schedClause = spokenSchedTime ? `, scheduled at ${spokenSchedTime},` : '';
+          const movementClause = isDeparture
+            ? `is now expected to depart at ${spokenEtaTime} from platform number ${cleanPlatform}.`
+            : `is now expected to arrive at ${spokenEtaTime} on platform number ${cleanPlatform}.`;
+
+          announcementText = `May I have your attention please. Train number ${spacedDigits}, ${trainName}, to ${destination}${schedClause} is running late by ${delayText}, and ${movementClause} Inconvenience caused is deeply regretted.`;
         } else {
-          announcementText = `May I have your attention please. Train number ${spacedDigits}, ${trainName}, to ${destination}, is running on time, and is expected to arrive at ${spokenTime} on platform number ${cleanPlatform}. Thank you.`;
+          const movementClause = isDeparture
+            ? `is expected to depart at ${spokenEtaTime} from platform number ${cleanPlatform}.`
+            : `is expected to arrive at ${spokenEtaTime} on platform number ${cleanPlatform}.`;
+
+          announcementText = `May I have your attention please. Train number ${spacedDigits}, ${trainName}, to ${destination}, is running on time, and ${movementClause} Thank you.`;
         }
       }
 

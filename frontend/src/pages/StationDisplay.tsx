@@ -9,6 +9,7 @@ import type { TrainListItem } from '../types';
 import AnnouncementAudio from '../components/AnnouncementAudio';
 import { formatDelay, formatTime12h } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
+import { addMinutesToClockTime } from '../services/supabaseDataService';
 
 interface StationOption {
   station_code: string;
@@ -388,11 +389,16 @@ export default function StationDisplay() {
             </thead>
             <tbody className="divide-y divide-blue-50 text-xs">
               {filteredTrains.map((tItem, idx) => {
-                const isDelayed = tItem.current_delay_minutes > 5;
-                const isSevere = tItem.current_delay_minutes > 30;
+                const delayMins = Math.round(tItem.current_delay_minutes || 0);
+                const isDelayed = delayMins > 0;
+                const isSevere = delayMins > 30;
                 const platformNo = (parseInt(tItem.train_id) % 7) + 1;
                 const scheduledTime = getTrainScheduledTimeForStation(tItem, selectedStation);
-                const dynamicEta = tItem.destination_eta || tItem.scheduled_arrival || scheduledTime;
+                // When delay is 0, dynamicEta is identical to scheduledTime on the platform display
+                const dynamicEta = addMinutesToClockTime(scheduledTime, delayMins);
+                const isTerminalAll = selectedStation === 'ALL TERMINALS';
+                const cleanStn = selectedStation.replace(/\(.*\)/, '').trim().toLowerCase();
+                const isTerminating = !isTerminalAll && tItem.destination_station?.toLowerCase().includes(cleanStn);
 
                 return (
                   <tr
@@ -430,9 +436,9 @@ export default function StationDisplay() {
                     <td className="p-3.5 text-center font-mono font-bold text-slate-700">{formatTime12h(scheduledTime)}</td>
 
                     <td className="p-3.5 text-center font-mono font-bold">
-                      {tItem.current_delay_minutes > 0 ? (
+                      {delayMins > 0 ? (
                         <span className={isSevere ? 'text-rose-600' : isDelayed ? 'text-amber-600' : 'text-emerald-600'}>
-                          +{formatDelay(tItem.current_delay_minutes)}
+                          +{formatDelay(delayMins)}
                         </span>
                       ) : (
                         <span className="text-emerald-700">{t('right_time', 'RIGHT TIME')}</span>
@@ -456,9 +462,11 @@ export default function StationDisplay() {
                         trainNumber={tItem.train_id}
                         trainName={tTrain(tItem.train_name)}
                         destination={tStation(tItem.destination_station)}
+                        scheduledTime={scheduledTime}
                         eta={dynamicEta}
-                        delayMinutes={tItem.current_delay_minutes}
+                        delayMinutes={delayMins}
                         platform={String(platformNo)}
+                        type={isTerminating ? 'ARRIVAL' : 'DEPARTURE'}
                       />
                     </td>
                   </tr>

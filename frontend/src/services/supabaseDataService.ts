@@ -1239,7 +1239,7 @@ export async function fetchSupabaseStationTimetable(stationCode: string): Promis
             arrivals.push({
               ...itemBase,
               scheduled_time: arrSched,
-              predicted_time: arrSched,
+              predicted_time: addMinutesToClockTime(arrSched, delay),
               is_origin: false,
               is_destination: t.destination_station_code === code,
             });
@@ -1249,7 +1249,7 @@ export async function fetchSupabaseStationTimetable(stationCode: string): Promis
             departures.push({
               ...itemBase,
               scheduled_time: depSched,
-              predicted_time: depSched,
+              predicted_time: addMinutesToClockTime(depSched, delay),
               is_origin: (stop.sequence_number || 1) === 1,
               is_destination: false,
             });
