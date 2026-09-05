@@ -107,24 +107,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return false;
   };
 
+  const ZONE_DIVISIONS_MAP: Record<string, string[]> = {
+    ncr: ['pryj', 'agc', 'jhs'],
+    nr: ['dli', 'lko', 'umb'],
+    cr: ['bb', 'bsl', 'ngp'],
+    wr: ['bct', 'adi', 'brc'],
+    er: ['hwh', 'sda'],
+    ecr: ['dnr'],
+  };
+
   const isDivisionAuthorized = (divisionId?: string): boolean => {
     if (!divisionId) return false;
     const did = divisionId.toLowerCase();
     if (activeRole === 'ADMIN') return true;
+    const userZid = (user?.zone_id || '').toLowerCase();
+    const constituentDivs = ZONE_DIVISIONS_MAP[userZid] || [];
+
     if (activeRole === 'ZONE_CONTROLLER') {
-      // NCR zone controller can view pryj, agc, jhs
-      if (user?.zone_id?.toLowerCase() === 'ncr' && ['pryj', 'agc', 'jhs'].includes(did)) return true;
-      if (user?.zone_id?.toLowerCase() === 'nr' && ['dli', 'lko', 'umb'].includes(did)) return true;
-      const allowed = user?.authorized_divisions || [];
-      if (allowed.map((d: string) => d.toLowerCase()).includes(did)) return true;
+      // Zonal controllers have authority over every constituent division in their zone
+      if (constituentDivs.includes(did)) return true;
+      const allowed = (user?.authorized_divisions || []).map((d: string) => d.toLowerCase());
+      if (allowed.includes(did)) return true;
       return false;
     }
     if (activeRole === 'DIVISION_CONTROLLER') {
-      const allowed = user?.authorized_divisions || (user?.division_id ? [user.division_id] : []);
-      if (allowed.map((d) => d.toLowerCase()).includes(did)) return true;
+      const allowed = (user?.authorized_divisions || (user?.division_id ? [user.division_id] : [])).map((d: string) => d.toLowerCase());
+      if (allowed.includes(did)) return true;
       // Allow controllers to inspect peer divisions in their zone
-      if (user?.zone_id?.toLowerCase() === 'ncr' && ['pryj', 'agc', 'jhs'].includes(did)) return true;
-      if (user?.zone_id?.toLowerCase() === 'nr' && ['dli', 'lko', 'umb'].includes(did)) return true;
+      if (constituentDivs.includes(did)) return true;
       return false;
     }
     return false;

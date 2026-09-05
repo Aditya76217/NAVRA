@@ -374,6 +374,14 @@ export default function StationBoard() {
                   ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
                   : tItem.scheduled_time;
 
+                const isOrigin = Boolean(
+                  (tItem.source_station_code && tItem.source_station_code.toUpperCase() === stationCode.toUpperCase()) ||
+                  (tItem.source_station && (
+                    tItem.source_station.toUpperCase() === stationCode.toUpperCase() ||
+                    tItem.source_station.toUpperCase().includes(stationCode.toUpperCase())
+                  ))
+                );
+
                 return (
                   <div
                     key={tItem.train_id}
@@ -428,11 +436,14 @@ export default function StationBoard() {
                         trainNumber={tItem.train_id}
                         trainName={tTrain(tItem.train_name)}
                         destination={tStation(tItem.destination_station)}
+                        origin={tStation(tItem.source_station || tItem.source_station_code || '')}
+                        currentStation={stationCode}
+                        isOriginStation={isOrigin}
                         scheduledTime={tItem.scheduled_time}
                         eta={dynamicEta}
                         delayMinutes={delayMins}
                         platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
-                        type={tab === 'DEPARTURES' ? 'DEPARTURE' : 'ARRIVAL'}
+                        type={isOrigin ? 'DEPARTURE' : 'ARRIVAL'}
                       />
                       <Link
                         to={`${trainBasePath}/${tItem.train_id}`}
@@ -522,11 +533,26 @@ export default function StationBoard() {
                             trainNumber={tItem.train_id}
                             trainName={tTrain(tItem.train_name)}
                             destination={tStation(tItem.destination_station)}
+                            origin={tStation(tItem.source_station || tItem.source_station_code || '')}
+                            currentStation={stationCode}
+                            isOriginStation={Boolean(
+                              (tItem.source_station_code && tItem.source_station_code.toUpperCase() === stationCode.toUpperCase()) ||
+                              (tItem.source_station && (
+                                tItem.source_station.toUpperCase() === stationCode.toUpperCase() ||
+                                tItem.source_station.toUpperCase().includes(stationCode.toUpperCase())
+                              ))
+                            )}
                             scheduledTime={tItem.scheduled_time}
                             eta={dynamicEta}
                             delayMinutes={delayMins}
                             platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
-                            type={tab === 'DEPARTURES' ? 'DEPARTURE' : 'ARRIVAL'}
+                            type={tab === 'DEPARTURES' && Boolean(
+                              (tItem.source_station_code && tItem.source_station_code.toUpperCase() === stationCode.toUpperCase()) ||
+                              (tItem.source_station && (
+                                tItem.source_station.toUpperCase() === stationCode.toUpperCase() ||
+                                tItem.source_station.toUpperCase().includes(stationCode.toUpperCase())
+                              ))
+                            ) ? 'DEPARTURE' : 'ARRIVAL'}
                           />
                         </td>
                       </tr>

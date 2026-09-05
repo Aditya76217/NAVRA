@@ -71,10 +71,11 @@ async def list_zones(
 
     results = []
     for z in zones:
-        zid = z.get("id") or z.get("zone_id")
+        zid = (z.get("id") or z.get("zone_id") or "").lower()
+        uzid = (user_zone_id or "").lower()
         if role == "ADMIN":
             is_auth = True
-        elif role == "ZONE_CONTROLLER" and user_zone_id == zid:
+        elif role == "ZONE_CONTROLLER" and uzid == zid:
             is_auth = True
         else:
             is_auth = False
@@ -109,6 +110,7 @@ async def get_zone_detail(
 
     role = user_scope.get("role", "PASSENGER")
     user_zone_id = user_scope.get("zone_id")
+    uzid = (user_zone_id or "").lower()
 
     # Strict Hierarchy Access Control:
     # 1. Division controllers CANNOT access Zone Control.
@@ -125,7 +127,7 @@ async def get_zone_detail(
         )
 
     # 2. Only ADMIN or ZONE_CONTROLLER (for their respective zone) can access Zone Control.
-    if role != "ADMIN" and (role != "ZONE_CONTROLLER" or user_zone_id != zid):
+    if role != "ADMIN" and (role != "ZONE_CONTROLLER" or uzid != zid):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
@@ -141,18 +143,18 @@ async def get_zone_detail(
     if not eta_service.is_initialized:
         eta_service.initialize()
     all_trains = eta_service.get_train_list_with_status()
-    zone_trains = [t for t in all_trains if t.get("zone_id") == zid]
+    zone_trains = [t for t in all_trains if (t.get("zone_id") or "").lower() == zid]
 
     # Division status overview
     divisions = []
     for div_id in zone.get("divisions", []):
         div_data = get_division(div_id)
         if div_data:
-            div_trains = [t for t in zone_trains if t.get("division_id") == div_id]
+            div_trains = [t for t in zone_trains if (t.get("division_id") or "").lower() == div_id.lower()]
             is_div_auth = (
                 role == "ADMIN" or
-                (role == "ZONE_CONTROLLER" and user_zone_id == zid) or
-                (role == "DIVISION_CONTROLLER" and user_scope.get("division_id") == div_id)
+                (role == "ZONE_CONTROLLER" and uzid == zid) or
+                (role == "DIVISION_CONTROLLER" and (user_scope.get("division_id") or "").lower() == div_id.lower())
             )
             divisions.append({
                 **format_division_dict(div_data, is_authorized=is_div_auth),
@@ -177,18 +179,18 @@ async def list_divisions(
     """List divisions, optionally filtered by zone, with authorization status."""
     divs = get_divisions(zone_id=zone_id)
     role = user_scope.get("role", "PASSENGER")
-    allowed_divisions = user_scope.get("authorized_divisions") or user_scope.get("allowed_divisions") or []
-    user_div_id = user_scope.get("division_id")
-    user_zone_id = user_scope.get("zone_id")
+    allowed_divisions = [d.lower() for d in (user_scope.get("authorized_divisions") or user_scope.get("allowed_divisions") or [])]
+    user_div_id = (user_scope.get("division_id") or "").lower()
+    user_zone_id = (user_scope.get("zone_id") or "").lower()
 
     results = []
     for d in divs:
-        did = d.get("id") or d.get("division_id")
-        dzid = d.get("zone_id")
+        did = (d.get("id") or d.get("division_id") or "").lower()
+        dzid = (d.get("zone_id") or "").lower()
         is_auth = (
             role == "ADMIN" or
             (role == "ZONE_CONTROLLER" and user_zone_id == dzid) or
-            (role == "DIVISION_CONTROLLER" and (did in allowed_divisions or user_div_id == did))
+            (role == "DIVISION_CONTROLLER" and (did in allowed_divisions or user_div_id == did or (user_zone_id and user_zone_id == dzid)))
         )
         results.append(format_division_dict(d, is_authorized=is_auth))
 
@@ -219,18 +221,22 @@ async def get_division_detail(
         )
 
     formatted_div = format_division_dict(division)
+    div_zone_id = (formatted_div.get("zone_id") or "").lower()
     role = user_scope.get("role", "PASSENGER")
-    auth_divs = user_scope.get("authorized_divisions") or user_scope.get("allowed_divisions") or []
-    user_div_id = user_scope.get("division_id")
-    user_zone_id = user_scope.get("zone_id")
+    auth_divs = [d.lower() for d in (user_scope.get("authorized_divisions") or user_scope.get("allowed_divisions") or [])]
+    user_div_id = (user_scope.get("division_id") or "").lower()
+    user_zone_id = (user_scope.get("zone_id") or "").lower()
 
-    # RBAC Authorization check
+    # RBAC Authorization check:
+    # 1. ADMIN has global access
+    # 2. ZONE_CONTROLLER has full access to ALL constituent divisions in their zone
+    # 3. DIVISION_CONTROLLER has access to their assigned/peer divisions in their zone
     is_authorized = False
     if role == "ADMIN":
         is_authorized = True
-    elif role == "ZONE_CONTROLLER" and user_zone_id == formatted_div["zone_id"]:
+    elif role == "ZONE_CONTROLLER" and user_zone_id == div_zone_id:
         is_authorized = True
-    elif role == "DIVISION_CONTROLLER" and (did in auth_divs or user_div_id == did):
+    elif role == "DIVISION_CONTROLLER" and (did in auth_divs or user_div_id == did or (user_zone_id and user_zone_id == div_zone_id)):
         is_authorized = True
 
     if not is_authorized:

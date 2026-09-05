@@ -38,9 +38,9 @@ export default function DivisionDashboard() {
       const res = await getDivision(divisionId);
       setData(res);
     } catch (err: any) {
-      console.warn('Division load error:', err);
-      if (role === 'ADMIN') {
-        const fallback = await fetchSupabaseDivision(divisionId);
+      console.warn('Division load error, using Supabase data source:', err);
+      const fallback = await fetchSupabaseDivision(divisionId);
+      if (fallback) {
         setData(fallback);
       } else {
         const errDetail = err?.data?.detail;
@@ -61,16 +61,6 @@ export default function DivisionDashboard() {
   useEffect(() => {
     loadDivisionData();
   }, [divisionId, user, role]);
-
-  const handleQuickLogin = async (accountKey: string) => {
-    setIsSwitching(true);
-    try {
-      await loginAs(accountKey);
-      await loadDivisionData();
-    } finally {
-      setIsSwitching(false);
-    }
-  };
 
   // Filter trains
   const filteredTrains = (data?.trains || []).filter((t: TrainListItem) => {
@@ -99,7 +89,6 @@ export default function DivisionDashboard() {
   if (errorInfo && role !== 'ADMIN') {
     const targetDivisionName = errorInfo.divisionName || `${divisionId.toUpperCase()} Division`;
     const targetCode = errorInfo.divisionCode || divisionId.toUpperCase();
-    const suggestedAccount = errorInfo.requiredLogin || `${divisionId.toLowerCase()}.division`;
 
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
@@ -141,72 +130,42 @@ export default function DivisionDashboard() {
                     {user?.name?.charAt(0) || 'U'}
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">{user?.name || 'Anonymous Passenger'}</p>
+                    <p className="text-sm font-bold text-slate-900">{user?.name || 'Anonymous Operator'}</p>
                     <p className="text-xs font-mono text-slate-500">{role} • {user?.email}</p>
                   </div>
                 </div>
                 {user?.division_id && (
                   <p className="text-xs text-indigo-700 mt-2 font-mono">
-                    Authorized Division: <strong>{user.division_id.toUpperCase()}</strong>
+                    Assigned Division: <strong>{user.division_id.toUpperCase()}</strong>
+                  </p>
+                )}
+                {user?.zone_id && (
+                  <p className="text-xs text-blue-700 mt-1 font-mono">
+                    Assigned Zone: <strong>{user.zone_id.toUpperCase()}</strong>
                   </p>
                 )}
               </div>
 
               <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-4">
                 <span className="text-xs font-bold text-blue-700 uppercase tracking-wider block mb-1">
-                  Required Authorization
+                  Target Authorization
                 </span>
                 <p className="text-sm font-bold text-slate-900">{targetDivisionName}</p>
                 <p className="text-xs text-slate-600 mt-0.5">
-                  Assigned Controller Account: <code className="text-blue-800 font-bold bg-blue-100 px-1.5 py-0.5 rounded">{suggestedAccount}</code>
-                </p>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Or sign in with <code>admin@navra.in</code> (Board Admin).
+                  Operational division access is granted via Zonal Controller or authorized Division operator accounts.
                 </p>
               </div>
             </div>
 
-            {/* 1-Click Fast Switch Buttons */}
-            <div className="border-t border-slate-100 pt-6">
-              <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-500" />
-                1-Click Demo Controller Switcher (Instant Authorization):
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={isSwitching}
-                  onClick={() => handleQuickLogin(suggestedAccount)}
-                  className="p-3.5 rounded-xl bg-[#1677FF] hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-between shadow-md shadow-blue-500/20 transition-all text-left"
-                >
-                  <div>
-                    <span className="block text-sm font-bold">
-                      Switch to {targetDivisionName} Controller
-                    </span>
-                    <span className="text-blue-200 text-[11px] font-normal">
-                      Account: {suggestedAccount}
-                    </span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 shrink-0" />
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isSwitching}
-                  onClick={() => handleQuickLogin('admin@navra.in')}
-                  className="p-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-between shadow-md transition-all text-left"
-                >
-                  <div>
-                    <span className="block text-sm font-bold">
-                      Switch to Board Super Admin
-                    </span>
-                    <span className="text-slate-400 text-[11px] font-normal">
-                      Full All-Division Access
-                    </span>
-                  </div>
-                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                </button>
-              </div>
+            {/* Back to Authorized Zone Button */}
+            <div className="border-t border-slate-100 pt-6 flex items-center justify-between">
+              <Link
+                to={user?.zone_id ? `/operations/zone/${user.zone_id}` : '/operations/dashboard'}
+                className="py-2.5 px-4 rounded-xl bg-[#1677FF] hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-sm"
+              >
+                <ArrowRight className="w-4 h-4 rotate-180" />
+                Return to {user?.zone_id ? `${user.zone_id.toUpperCase()} Zone Control` : 'Operations Dashboard'}
+              </Link>
             </div>
 
           </div>

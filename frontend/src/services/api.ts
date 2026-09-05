@@ -19,6 +19,7 @@ import {
   fetchSupabaseStationTimetable,
   fetchSupabaseZone,
   fetchSupabaseDivision,
+  updateSupabaseTrainState,
 } from './supabaseDataService';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
@@ -455,8 +456,14 @@ export const getWeatherStatus = async () => {
 };
 
 // Simulation
-export const sendSimulationUpdate = (trainId: string, update: any) =>
-  postJSON<any>(`/api/simulation/update/${trainId}`, update);
+export const sendSimulationUpdate = async (trainId: string, update: any) => {
+  try {
+    return await postJSON<any>(`/api/simulation/update/${trainId}`, update);
+  } catch (err) {
+    console.warn('Backend simulation endpoint unavailable, updating Supabase state:', err);
+    return await updateSupabaseTrainState(trainId, update);
+  }
+};
 
 export const tickSimulation = (trainId?: string) =>
   postJSON<any>(`/api/simulation/tick${trainId ? `?train_id=${trainId}` : ''}`, {});

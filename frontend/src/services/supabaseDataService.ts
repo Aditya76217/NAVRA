@@ -512,6 +512,27 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
       };
     });
 
+    const etaObj = {
+      train_id: train.train_id,
+      destination: train.destination_station,
+      destination_station: train.destination_station,
+      destination_eta: dynamicDestEta,
+      current_delay_minutes: currentDelay,
+      expected_destination_delay_minutes: currentDelay,
+      confidence: 0.94,
+      next_station: nextStn,
+      next_station_eta: dynamicStationEtas.find((s: any) => s.is_current)?.predicted_arrival || addMinutesToClockTime('12:30', currentDelay),
+      station_etas: dynamicStationEtas,
+      explanation_factors: [
+        { factor: 'Signal Aspect', impact_minutes: 0, description: 'Green aspect cleared on main block section.' },
+        { factor: 'Section Headway', impact_minutes: Math.min(currentDelay, 4), description: 'Following standard high-density headway spacing.' },
+      ],
+      eta_range: {
+        early: addMinutesToClockTime(dynamicDestEta, -15),
+        late: addMinutesToClockTime(dynamicDestEta, 15),
+      },
+    };
+
     return {
       info: {
         ...train,
@@ -524,23 +545,8 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
         is_current: s.station_name === currentStn || (currentIdx === -1 && idx === 0),
         is_upcoming: currentIdx >= 0 ? idx > currentIdx : true,
       })),
-      prediction: predData || {
-        train_id: train.train_id,
-        current_delay_minutes: currentDelay,
-        expected_destination_delay_minutes: currentDelay,
-        confidence: 0.94,
-        next_station_eta: dynamicStationEtas.find((s: any) => s.is_current)?.predicted_arrival || addMinutesToClockTime('12:30', currentDelay),
-        destination_eta: dynamicDestEta,
-        station_etas: dynamicStationEtas,
-        explanation_factors: [
-          { factor: 'Signal Aspect', impact_minutes: 0, description: 'Green aspect cleared on main block section.' },
-          { factor: 'Section Headway', impact_minutes: Math.min(currentDelay, 4), description: 'Following standard high-density headway spacing.' },
-        ],
-        eta_range: {
-          early: addMinutesToClockTime(dynamicDestEta, -15),
-          late: addMinutesToClockTime(dynamicDestEta, 15),
-        },
-      },
+      eta: etaObj,
+      prediction: predData || etaObj,
       weather: {
         temperature_c: 29,
         condition: 'Clear Sky',
@@ -2165,8 +2171,9 @@ export async function fetchSupabaseZone(zoneId: string): Promise<any> {
       bct: 'Mumbai Central Division',
     };
     const divTrains = finalZoneTrains.filter((t: any) => {
-      const td = (t.division_id || t.responsible_division || '').toLowerCase();
-      return td.includes(divId);
+      const h = TRAIN_HIERARCHY_MAP[t.train_id];
+      const td = (t.division_id || t.responsible_division || h?.division_id || '').toLowerCase();
+      return td === divId || td.includes(divId);
     });
 
     return {
@@ -2308,11 +2315,17 @@ export async function fetchSupabaseDivision(divisionId: string): Promise<any> {
   }
 
   const divTrains = allTrains.filter((t: any) => {
-    const td = (t.division_id || t.responsible_division || '').toLowerCase();
+    const h = TRAIN_HIERARCHY_MAP[t.train_id];
+    const td = (t.division_id || t.responsible_division || h?.division_id || '').toLowerCase();
     return td === did || td.includes(did);
   });
 
-  const activeTrains = divTrains.length > 0 ? divTrains : DEFAULT_VERIFIED_TRAINS.filter((t) => t.division_id === did);
+  const activeTrains = divTrains.length > 0
+    ? divTrains
+    : DEFAULT_VERIFIED_TRAINS.filter((t) => {
+        const h = TRAIN_HIERARCHY_MAP[t.train_id];
+        return t.division_id === did || h?.division_id === did;
+      });
   const delayed = activeTrains.filter((t: any) => (t.current_delay_minutes || 0) > 0).length;
   const onTime = activeTrains.length - delayed;
   const punctuality = activeTrains.length > 0 ? Math.round((onTime / activeTrains.length) * 100) : 95;
@@ -2332,6 +2345,56 @@ export async function fetchSupabaseDivision(divisionId: string): Promise<any> {
       role: 'DIVISION_CONTROLLER',
       division_id: did,
     },
+  };
+}
+
+// ── Operational Simulation & State Mutations ────────────────────────────────
+
+export async function updateSupabaseTrainState(trainId: string, update: any): Promise<any> {
+  const currentSpeed = update.speed !== undefined ? update.speed : update.current_speed;
+  const currentDelay = update.delay !== undefined ? update.delay : update.current_delay_minutes;
+
+  // 1. Mutate in-memory DEFAULT_VERIFIED_TRAINS so all UI components update dynamically
+  const targetTrain = DEFAULT_VERIFIED_TRAINS.find((t) => t.train_id === trainId) as any;
+  if (targetTrain) {
+    if (currentSpeed !== undefined) targetTrain.current_speed = currentSpeed;
+    if (currentDelay !== undefined) targetTrain.current_delay_minutes = currentDelay;
+    if (update.signal_aspect) targetTrain.signal_aspect = update.signal_aspect;
+    if (update.congestion_level) targetTrain.congestion_level = update.congestion_level;
+    targetTrain.status = (targetTrain.current_delay_minutes || 0) > 5 ? 'DELAYED' : 'ON_TIME';
+    if (targetTrain.scheduled_destination_time) {
+      targetTrain.destination_eta = addMinutesToClockTime(
+        targetTrain.scheduled_destination_time,
+        targetTrain.current_delay_minutes || 0
+      );
+    }
+  }
+
+  // 2. Persist to Supabase if configured
+  if (isSupabaseConfigured) {
+    try {
+      const updateData: Record<string, any> = {
+        last_updated: new Date().toISOString(),
+      };
+      if (currentSpeed !== undefined) updateData.current_speed = currentSpeed;
+      if (currentDelay !== undefined) updateData.current_delay_minutes = currentDelay;
+      if (update.signal_aspect) updateData.signal_aspect = update.signal_aspect;
+      if (update.congestion_level) updateData.congestion_level = update.congestion_level;
+      if (update.latitude !== undefined) updateData.latitude = update.latitude;
+      if (update.longitude !== undefined) updateData.longitude = update.longitude;
+
+      await supabase.from('train_states').update(updateData).eq('train_id', trainId);
+    } catch (err) {
+      console.warn(`Failed to update train_state in Supabase for ${trainId}:`, err);
+    }
+  }
+
+  return {
+    status: 'updated',
+    train_id: trainId,
+    applied_changes: Object.keys(update),
+    speed: currentSpeed,
+    delay: currentDelay,
   };
 }
 

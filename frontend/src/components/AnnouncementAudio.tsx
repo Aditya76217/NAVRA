@@ -7,6 +7,9 @@ interface AnnouncementAudioProps {
   trainNumber: string;
   trainName: string;
   destination: string;
+  origin?: string;
+  currentStation?: string;
+  isOriginStation?: boolean;
   eta: string;
   scheduledTime?: string;
   delayMinutes: number;
@@ -19,6 +22,9 @@ export default function AnnouncementAudio({
   trainNumber,
   trainName,
   destination,
+  origin,
+  currentStation,
+  isOriginStation,
   eta,
   scheduledTime,
   delayMinutes,
@@ -28,6 +34,14 @@ export default function AnnouncementAudio({
 }: AnnouncementAudioProps) {
   const { language, t, tTrain, tStation } = useLanguage();
   const [playing, setPlaying] = useState(false);
+
+  // Strictly enforce: Departure announcement ONLY at outgoing/origin station in departure section.
+  // At all subsequent intermediate stations, announcement must strictly be an arrival announcement.
+  const isAtOrigin = isOriginStation !== undefined
+    ? isOriginStation
+    : (origin && currentStation ? origin.toLowerCase().trim() === currentStation.toLowerCase().trim() : (type === 'DEPARTURE'));
+
+  const effectiveType = (type === 'DEPARTURE' && isAtOrigin) ? 'DEPARTURE' : 'ARRIVAL';
 
   const playChimeAndSpeech = () => {
     if (!('speechSynthesis' in window)) {
@@ -69,7 +83,7 @@ export default function AnnouncementAudio({
       const cleanPlatform = (platform || '').replace(/^(PF-?|Platform\s*)/i, '').trim() || '1';
       const delayMins = Math.round(delayMinutes || 0);
       const isDelayed = delayMins > 0;
-      const isDeparture = type === 'DEPARTURE';
+      const isDeparture = effectiveType === 'DEPARTURE';
 
       if (language === 'hi') {
         const spacedDigits = trainNumber.split('').join(' ');

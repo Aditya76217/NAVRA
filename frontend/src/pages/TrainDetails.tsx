@@ -27,6 +27,7 @@ import {
   useTrainLocationsRealtime,
   usePredictionsRealtime,
 } from '../hooks/useSupabaseRealtime';
+import { addMinutesToClockTime } from '../services/supabaseDataService';
 
 export default function TrainDetails() {
   const { t, tTrain, tStation, tStatus } = useLanguage();
@@ -194,9 +195,29 @@ export default function TrainDetails() {
     );
   }
 
-  const { info, state, eta, schedule } = trainData;
+  const info = trainData?.info || {};
+  const state = trainData?.state || {};
+  const eta = trainData?.eta || trainData?.prediction || {};
+  const schedule = trainData?.schedule || [];
   const delay = state?.current_delay_minutes ?? 0;
-  const stationEtas = eta?.station_etas || [];
+
+  let stationEtas = eta?.station_etas || [];
+  if (stationEtas.length === 0 && schedule && schedule.length > 0) {
+    stationEtas = schedule.map((s: any, idx: number) => {
+      const schedTime = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      return {
+        station_code: s.station_code,
+        station_name: s.station_name,
+        scheduled_arrival: schedTime,
+        predicted_arrival: s.is_completed ? schedTime : addMinutesToClockTime(schedTime, delay),
+        expected_delay_minutes: s.is_completed ? 0 : delay,
+        predicted_dwell_minutes: s.halt_minutes || 2,
+        is_completed: s.is_completed ?? (idx === 0),
+        is_current: s.is_current ?? (idx === 1),
+        confidence: 0.95,
+      };
+    });
+  }
 
   // Route map coordinates
   const routeCoordinates = schedule

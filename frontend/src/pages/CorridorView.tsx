@@ -287,7 +287,7 @@ export default function CorridorView() {
                       </span>
                     )}
                     <span className="text-xs font-mono text-slate-500">
-                      {t('speed_limit_label', 'Speed Limit:')} {activeCorridor.speed_limit_kmph} km/h
+                      {t('speed_limit_label', 'Speed Limit:')} {activeCorridor.speed_limit_kmph || 130} km/h
                     </span>
                   </div>
                   <h2 className="font-display font-bold text-lg text-slate-900">{activeCorridor.section}</h2>
@@ -304,52 +304,60 @@ export default function CorridorView() {
                   <Activity className="w-4 h-4 text-blue-700" /> {t('headway_progression_title', 'Live Train Separation & Headway Progression')}
                 </div>
 
-                <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 relative min-h-[140px] flex items-center overflow-x-auto shadow-inner">
-                  {/* Rail Line */}
-                  <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-2.5 bg-slate-300 rounded-full" />
-
-                  {/* Positioned Trains */}
-                  <div className="w-full flex justify-around relative z-10">
-                    {activeCorridor.active_trains?.map((train: any) => {
-                      const isDelayed = train.current_delay_minutes > 5;
-                      const isSevere = train.current_delay_minutes > 30;
-
-                      return (
-                        <Link
-                          key={train.train_id}
-                          to={`/operations/train/${train.train_id}`}
-                          className="group flex flex-col items-center cursor-pointer transition-transform hover:scale-105"
-                        >
-                          <div className="mb-2 bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-center shadow-xs group-hover:border-[#1677FF]">
-                            <span className="font-mono font-bold text-xs text-blue-800 block">#{train.train_id}</span>
-                            <span className="text-[10px] text-slate-700 font-bold truncate max-w-[110px] block">{tTrain(train.train_name)}</span>
-                          </div>
-
-                          <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center shadow-md ${
-                            isSevere
-                              ? 'bg-rose-100 border-rose-500 text-rose-700'
-                              : isDelayed
-                              ? 'bg-amber-100 border-amber-500 text-amber-700'
-                              : 'bg-emerald-100 border-emerald-500 text-emerald-700'
-                          }`}>
-                            <Train className="w-4 h-4" />
-                          </div>
-
-                          <div className="mt-2 text-center">
-                            <span className="text-[10px] font-mono font-bold text-slate-900 block">
-                              ETA {formatTime12h(train.destination_eta)}
-                            </span>
-                            <span className={`text-[9px] font-mono font-bold block ${
-                              isSevere ? 'text-rose-600' : isDelayed ? 'text-amber-600' : 'text-emerald-700'
-                            }`}>
-                              {train.current_delay_minutes > 0 ? `+${Math.round(train.current_delay_minutes)}m` : '0m'}
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    })}
+                {(!activeCorridor.active_trains || activeCorridor.active_trains.length === 0) ? (
+                  <div className="bg-slate-50 p-8 rounded-xl border border-dashed border-slate-300 text-center">
+                    <Train className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-60" />
+                    <p className="text-xs font-bold text-slate-600">No active trains on this section</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">Section headway clear. All block sections reported clear.</p>
                   </div>
-                </div>
+                ) : (
+                  <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 relative min-h-[140px] flex items-center overflow-x-auto shadow-inner">
+                    {/* Rail Line */}
+                    <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-2.5 bg-slate-300 rounded-full" />
+
+                    {/* Positioned Trains */}
+                    <div className="w-full flex justify-around relative z-10">
+                      {activeCorridor.active_trains.map((train: any) => {
+                        const isDelayed = (train.current_delay_minutes || 0) > 5;
+                        const isSevere = (train.current_delay_minutes || 0) > 30;
+
+                        return (
+                          <Link
+                            key={train.train_id}
+                            to={`/operations/train/${train.train_id}`}
+                            className="group flex flex-col items-center cursor-pointer transition-transform hover:scale-105"
+                          >
+                            <div className="mb-2 bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-center shadow-xs group-hover:border-[#1677FF]">
+                              <span className="font-mono font-bold text-xs text-blue-800 block">#{train.train_id}</span>
+                              <span className="text-[10px] text-slate-700 font-bold truncate max-w-[110px] block">{tTrain(train.train_name)}</span>
+                            </div>
+
+                            <div className={`w-9 h-9 rounded-full border-2 flex items-center justify-center shadow-md ${
+                              isSevere
+                                ? 'bg-rose-100 border-rose-500 text-rose-700'
+                                : isDelayed
+                                ? 'bg-amber-100 border-amber-500 text-amber-700'
+                                : 'bg-emerald-100 border-emerald-500 text-emerald-700'
+                            }`}>
+                              <Train className="w-4 h-4" />
+                            </div>
+
+                            <div className="mt-2 text-center">
+                              <span className="text-[10px] font-mono font-bold text-slate-900 block">
+                                ETA {formatTime12h(train.destination_eta)}
+                              </span>
+                              <span className={`text-[9px] font-mono font-bold block ${
+                                isSevere ? 'text-rose-600' : isDelayed ? 'text-amber-600' : 'text-emerald-700'
+                              }`}>
+                                {(train.current_delay_minutes || 0) > 0 ? `+${Math.round(train.current_delay_minutes)}m` : '0m'}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Corridor Fleet Comparison Table */}
@@ -366,30 +374,38 @@ export default function CorridorView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {activeCorridor.active_trains?.map((tItem: any) => (
-                      <tr key={tItem.train_id} className="hover:bg-blue-50/40 transition-colors">
-                        <td className="px-4 py-3.5 font-mono font-bold text-blue-700">
-                          <Link to={`/operations/train/${tItem.train_id}`} className="hover:underline">
-                            #{tItem.train_id} {tTrain(tItem.train_name)}
-                          </Link>
-                        </td>
-                        <td className="px-4 py-3.5 text-slate-600 font-medium">
-                          {tStation(tItem.source_station)} → {tStation(tItem.destination_station)}
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-mono text-slate-700 font-bold">{Math.round(tItem.current_speed || 0)} km/h</td>
-                        <td className={`px-4 py-3.5 text-right font-mono font-bold ${
-                          tItem.current_delay_minutes > 30 ? 'text-rose-600' : tItem.current_delay_minutes > 5 ? 'text-amber-600' : 'text-emerald-700'
-                        }`}>
-                          {tItem.current_delay_minutes > 0 ? `+${Math.round(tItem.current_delay_minutes)}m` : '0m'}
-                        </td>
-                        <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900 text-sm">
-                          {formatTime12h(tItem.destination_eta)}
-                        </td>
-                        <td className="px-4 py-3.5 text-center">
-                          <span className="badge-neon badge-on-time text-[9px]">{tStatus(tItem.status)}</span>
+                    {(!activeCorridor.active_trains || activeCorridor.active_trains.length === 0) ? (
+                      <tr>
+                        <td colSpan={6} className="px-4 py-8 text-center text-slate-500 font-medium">
+                          No active trains on this section
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      activeCorridor.active_trains.map((tItem: any) => (
+                        <tr key={tItem.train_id} className="hover:bg-blue-50/40 transition-colors">
+                          <td className="px-4 py-3.5 font-mono font-bold text-blue-700">
+                            <Link to={`/operations/train/${tItem.train_id}`} className="hover:underline">
+                              #{tItem.train_id} {tTrain(tItem.train_name)}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-3.5 text-slate-600 font-medium">
+                            {tStation(tItem.source_station)} → {tStation(tItem.destination_station)}
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-mono text-slate-700 font-bold">{Math.round(tItem.current_speed || 0)} km/h</td>
+                          <td className={`px-4 py-3.5 text-right font-mono font-bold ${
+                            tItem.current_delay_minutes > 30 ? 'text-rose-600' : tItem.current_delay_minutes > 5 ? 'text-amber-600' : 'text-emerald-700'
+                          }`}>
+                            {tItem.current_delay_minutes > 0 ? `+${Math.round(tItem.current_delay_minutes)}m` : '0m'}
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-mono font-bold text-slate-900 text-sm">
+                            {formatTime12h(tItem.destination_eta)}
+                          </td>
+                          <td className="px-4 py-3.5 text-center">
+                            <span className="badge-neon badge-on-time text-[9px]">{tStatus(tItem.status)}</span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>

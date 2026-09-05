@@ -47,10 +47,11 @@ async def simulation_update(
 
     role = user.get("role", "PASSENGER")
     user_div = user.get("division_id")
-    user_zone = user.get("zone_id")
-    auth_divs = user.get("authorized_divisions", [])
-    train_div = train.get("division_id")
-    train_zone = train.get("zone_id")
+    user_zone = (user.get("zone_id") or "").lower()
+    auth_divs = [d.lower() for d in user.get("authorized_divisions", [])]
+    user_div = (user.get("division_id") or "").lower()
+    train_div = (train.get("division_id") or "").lower()
+    train_zone = (train.get("zone_id") or "").lower()
 
     # Division / Zonal RBAC boundary check
     if role != "ADMIN":
@@ -68,7 +69,7 @@ async def simulation_update(
                 detail=f"Zonal Access Denied: You cannot modify train {train_id} belonging to another zone."
             )
         elif role in ("DIVISION_CONTROLLER", "STATION_MASTER", "DIVISION_STATION_MASTER"):
-            if train_div and (train_div not in auth_divs and user_div != train_div):
+            if train_div and (train_div not in auth_divs and user_div != train_div and user_zone != train_zone):
                 log_security_event(
                     event_type="CROSS_DIVISION_MUTATION_DENIED",
                     actor=user.get("username", "unknown"),

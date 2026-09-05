@@ -400,6 +400,11 @@ export default function StationDisplay() {
                 const cleanStn = selectedStation.replace(/\(.*\)/, '').trim().toLowerCase();
                 const isTerminating = !isTerminalAll && tItem.destination_station?.toLowerCase().includes(cleanStn);
 
+                const isOrigin = !isTerminalAll && (
+                  Boolean(tItem.source_station?.toLowerCase().includes(cleanStn)) ||
+                  Boolean(tItem.source_station_code && tItem.source_station_code.toLowerCase() === cleanStn)
+                );
+
                 return (
                   <tr
                     key={tItem.train_id}
@@ -462,11 +467,14 @@ export default function StationDisplay() {
                         trainNumber={tItem.train_id}
                         trainName={tTrain(tItem.train_name)}
                         destination={tStation(tItem.destination_station)}
+                        origin={tStation(tItem.source_station)}
+                        currentStation={selectedStation}
+                        isOriginStation={isOrigin}
                         scheduledTime={scheduledTime}
                         eta={dynamicEta}
                         delayMinutes={delayMins}
                         platform={String(platformNo)}
-                        type={isTerminating ? 'ARRIVAL' : 'DEPARTURE'}
+                        type={isOrigin ? 'DEPARTURE' : 'ARRIVAL'}
                       />
                     </td>
                   </tr>

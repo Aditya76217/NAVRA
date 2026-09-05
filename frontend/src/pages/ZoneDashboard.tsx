@@ -42,9 +42,9 @@ export default function ZoneDashboard() {
       setData(res);
       setAllZones(zonesRes.zones || []);
     } catch (err: any) {
-      console.warn('Zone load error:', err);
-      if (role === 'ADMIN') {
-        const fallbackData = await fetchSupabaseZone(zoneId);
+      console.warn('Zone load error, using Supabase data source:', err);
+      const fallbackData = await fetchSupabaseZone(zoneId);
+      if (fallbackData) {
         setData(fallbackData);
       } else {
         const errDetail = err?.data?.detail;
@@ -324,13 +324,15 @@ export default function ZoneDashboard() {
               <Layers className="w-3.5 h-3.5 text-amber-300" />
               Zone Corridors
             </Link>
-            <Link
-              to="/operations/incidents"
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
-            >
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-300" />
-              Zonal Incidents & PSR
-            </Link>
+            {role !== 'ADMIN' && (
+              <Link
+                to="/operations/incidents"
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-rose-300" />
+                Zonal Incidents & PSR
+              </Link>
+            )}
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ import NetworkMap from './NetworkMap';
 import AnnouncementAudio from './AnnouncementAudio';
 import ShareDossier from './ShareDossier';
 import { formatDelay, formatDelayCompact, formatTime12h } from '../utils/formatters';
+import { addMinutesToClockTime } from '../services/supabaseDataService';
 import { useLanguage } from '../context/LanguageContext';
 
 interface PassengerTrainViewProps {
@@ -25,14 +26,36 @@ export default function PassengerTrainView({
   const mapSectionRef = useRef<HTMLDivElement>(null);
   const { t, tTrain, tStation, tStatus } = useLanguage();
 
-  const { info, state, eta, schedule, weather_summary, humanized_location } = trainData;
+  const info = trainData?.info || {};
+  const state = trainData?.state || {};
+  const eta = trainData?.eta || trainData?.prediction || {};
+  const schedule = trainData?.schedule || [];
+  const weather_summary = trainData?.weather_summary;
+  const humanized_location = trainData?.humanized_location;
+
   const currentDelay = state?.current_delay_minutes ?? 0;
   const destDelay = eta?.expected_destination_delay_minutes ?? currentDelay;
   const isDelayed = currentDelay > 5;
   const isSevere = currentDelay > 30;
 
-  // Station ETAs
-  const stationEtas = eta?.station_etas || [];
+  // Station ETAs with dynamic schedule fallback
+  let stationEtas = eta?.station_etas || [];
+  if (stationEtas.length === 0 && schedule && schedule.length > 0) {
+    stationEtas = schedule.map((s: any, idx: number) => {
+      const schedTime = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      return {
+        station_code: s.station_code,
+        station_name: s.station_name,
+        scheduled_arrival: schedTime,
+        predicted_arrival: s.is_completed ? schedTime : addMinutesToClockTime(schedTime, currentDelay),
+        expected_delay_minutes: s.is_completed ? 0 : currentDelay,
+        predicted_dwell_minutes: s.halt_minutes || 2,
+        is_completed: s.is_completed ?? (idx === 0),
+        is_current: s.is_current ?? (idx === 1),
+        confidence: 0.95,
+      };
+    });
+  }
 
   // Determine current humanized location string
   const displayLocation =

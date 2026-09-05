@@ -118,7 +118,6 @@ export default function Layout() {
           { path: '/zone/ncr', label: t('nav_zone_control', 'Zone Control'), icon: Monitor },
           { path: '/division/pryj', label: t('nav_division_control', 'Division Control'), icon: Landmark },
           { path: '/corridor', label: t('nav_corridor_monitor', 'Corridor Monitor'), icon: Layers },
-          { path: '/incidents', label: t('nav_incidents', 'Incidents & PSR'), icon: ShieldAlert },
           { path: '/model-performance', label: t('nav_ml_metrics', 'ML Metrics'), icon: BarChart3 },
         ];
     }
