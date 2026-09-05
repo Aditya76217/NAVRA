@@ -371,9 +371,7 @@ export default function StationBoard() {
                 const isDelayed = delayMins > 0;
                 const isSevere = delayMins > 30;
                 const dynamicEta = isDelayed
-                  ? (!tItem.predicted_time || tItem.predicted_time === tItem.scheduled_time
-                      ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
-                      : tItem.predicted_time)
+                  ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
                   : tItem.scheduled_time;
 
                 return (
@@ -469,9 +467,7 @@ export default function StationBoard() {
                     const isDelayed = delayMins > 0;
                     const isSevere = delayMins > 30;
                     const dynamicEta = isDelayed
-                      ? (!tItem.predicted_time || tItem.predicted_time === tItem.scheduled_time
-                          ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
-                          : tItem.predicted_time)
+                      ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
                       : tItem.scheduled_time;
 
                     return (

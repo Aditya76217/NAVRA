@@ -129,20 +129,35 @@ export function formatTime12h(timeStr: string | null | undefined): string {
   if (!timeStr || timeStr === '—' || timeStr === '-') return '—';
   const str = timeStr.trim();
 
-  // If already in 12h format
-  if (/am|pm/i.test(str)) {
-    return str.replace(/\s*(am|pm)/i, (m) => ` ${m.trim().toUpperCase()}`);
+  // If already in 12h format e.g. "06:26 AM" or "6:26.5 pm"
+  const ampmMatch = str.match(/^(\d{1,2}):([\d.]+)(?::[\d.]+)?\s*(am|pm)$/i);
+  if (ampmMatch) {
+    let h = parseInt(ampmMatch[1], 10);
+    let m = Math.round(parseFloat(ampmMatch[2]) || 0);
+    const period = ampmMatch[3].toUpperCase();
+    if (m >= 60) {
+      h = h + Math.floor(m / 60);
+      m = m % 60;
+    }
+    const hStr = h < 10 ? `0${h}` : `${h}`;
+    const mStr = m < 10 ? `0${m}` : `${m}`;
+    return `${hStr}:${mStr} ${period}`;
   }
 
-  // If format is HH:MM or HH:MM:SS
-  const match = str.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (match) {
-    const hours = parseInt(match[1], 10);
-    const minutes = match[2];
+  // If 24-hour format or float format e.g. "23:19.59999999999991" or "10:6.7999999999999545"
+  const match24 = str.match(/^(\d{1,2}):([\d.]+)(?::[\d.]+)?$/);
+  if (match24) {
+    let hours = parseInt(match24[1], 10);
+    let minutes = Math.round(parseFloat(match24[2]) || 0);
+    if (minutes >= 60) {
+      hours = (hours + Math.floor(minutes / 60)) % 24;
+      minutes = minutes % 60;
+    }
     const ampm = hours >= 12 ? 'PM' : 'AM';
     const h12 = hours % 12 || 12;
     const hStr = h12 < 10 ? `0${h12}` : `${h12}`;
-    return `${hStr}:${minutes} ${ampm}`;
+    const mStr = minutes < 10 ? `0${minutes}` : `${minutes}`;
+    return `${hStr}:${mStr} ${ampm}`;
   }
 
   // If ISO string like 2026-09-05T14:26:00
@@ -173,10 +188,14 @@ export function formatTimeSpeechHi(timeStr: string | null | undefined): string {
   let minutes = 0;
   let period = '';
 
-  const match12 = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+  const match12 = str.match(/^(\d{1,2}):([\d.]+)(?::[\d.]+)?\s*(AM|PM)?$/i);
   if (match12) {
     hours = parseInt(match12[1], 10);
-    minutes = parseInt(match12[2], 10);
+    minutes = Math.round(parseFloat(match12[2]) || 0);
+    if (minutes >= 60) {
+      hours = hours + Math.floor(minutes / 60);
+      minutes = minutes % 60;
+    }
     period = (match12[3] || '').toUpperCase();
     if (!period) {
       period = hours >= 12 ? 'PM' : 'AM';
@@ -203,10 +222,14 @@ export function formatTimeSpeechHi(timeStr: string | null | undefined): string {
 export function formatTimeSpeechEn(timeStr: string | null | undefined): string {
   if (!timeStr || timeStr === '—' || timeStr === '-') return '';
   const str = timeStr.trim();
-  const match = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);
+  const match = str.match(/^(\d{1,2}):([\d.]+)(?::[\d.]+)?\s*(AM|PM)?$/i);
   if (match) {
     let hours = parseInt(match[1], 10);
-    const minutes = parseInt(match[2], 10);
+    let minutes = Math.round(parseFloat(match[2]) || 0);
+    if (minutes >= 60) {
+      hours = hours + Math.floor(minutes / 60);
+      minutes = minutes % 60;
+    }
     let ampm = (match[3] || '').toUpperCase();
     if (!ampm) {
       ampm = hours >= 12 ? 'PM' : 'AM';

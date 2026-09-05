@@ -74,18 +74,34 @@ export interface SupabaseTrainLocation {
 // ── Dynamic Timetable & ETA Computation Engine ─────────────────────────────
 
 export function addMinutesToClockTime(baseTime: string, addedMinutes: number): string {
-  if (!baseTime) return '18:30';
-  const clean = baseTime.trim().split(' ')[0];
-  const parts = clean.split(':');
+  if (!baseTime || baseTime === '—' || baseTime === '-') return '18:30';
+  const roundedAdded = Math.round(Number(addedMinutes) || 0);
+  const str = baseTime.trim();
+  const isPM = /pm/i.test(str);
+  const isAM = /am/i.test(str);
+  const timeOnly = str.replace(/\s*(am|pm)/i, '').trim();
+  const parts = timeOnly.split(':');
   if (parts.length < 2) return baseTime;
-  const h = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10);
+
+  let h = parseInt(parts[0], 10);
+  let m = Math.round(parseFloat(parts[1]));
   if (isNaN(h) || isNaN(m)) return baseTime;
-  const total = h * 60 + m + (addedMinutes || 0);
+
+  if (isPM && h < 12) h += 12;
+  if (isAM && h === 12) h = 0;
+
+  const total = h * 60 + m + roundedAdded;
   const norm = ((total % 1440) + 1440) % 1440;
   const newH = Math.floor(norm / 60);
-  const newM = norm % 60;
-  return `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
+  const newM = Math.floor(norm % 60);
+
+  const padM = String(newM).padStart(2, '0');
+  if (isPM || isAM) {
+    const h12 = newH % 12 || 12;
+    const period = newH >= 12 ? 'PM' : 'AM';
+    return `${String(h12).padStart(2, '0')}:${padM} ${period}`;
+  }
+  return `${String(newH).padStart(2, '0')}:${padM}`;
 }
 
 const TRAIN_BASE_TIMETABLE: Record<string, { sched_dest: string; sched_next: string }> = {
@@ -746,20 +762,6 @@ export async function searchSupabaseTrainsBetween(source: string, destination: s
 export function fetchSupabaseCorridors(zoneId?: string, divisionId?: string): any[] {
   const allCorridors = [
     {
-      corridor_id: 'NCR-CDR',
-      zone_id: 'ncr',
-      zone_name: 'North Central Railway',
-      division_id: 'pryj',
-      division_name: 'Prayagraj Division',
-      name: 'NCR-CDR Delhi — Howrah Main Trunk Corridor',
-      section: 'New Delhi (NDLS) — Kanpur (CNB) — Prayagraj (PRYJ) — Pt. Deen Dayal Upadhyaya (DDU)',
-      length_km: 792,
-      congestion_level: 'MODERATE',
-      track_type: 'Quadruple Automatic Signalled Electric Track (130-160 km/h)',
-      active_trains_count: 14,
-      speed_restrictions: 1,
-    },
-    {
       corridor_id: 'NCR-COR-01',
       zone_id: 'ncr',
       zone_name: 'North Central Railway',
@@ -770,8 +772,9 @@ export function fetchSupabaseCorridors(zoneId?: string, divisionId?: string): an
       length_km: 634,
       congestion_level: 'MODERATE',
       track_type: 'Quadruple Electric Track (130-160 km/h)',
-      active_trains_count: 6,
+      speed_limit_kmph: 130,
       speed_restrictions: 1,
+      train_ids: ['12418', '22436', '12301', '12276', '14164', '12560'],
     },
     {
       corridor_id: 'NCR-COR-02',
@@ -784,8 +787,9 @@ export function fetchSupabaseCorridors(zoneId?: string, divisionId?: string): an
       length_km: 198,
       congestion_level: 'HIGH',
       track_type: 'Triple/Quadruple Automatic Block (130-160 km/h)',
-      active_trains_count: 5,
+      speed_limit_kmph: 120,
       speed_restrictions: 2,
+      train_ids: ['12050', '12190', '11808', '12156', '12280'],
     },
     {
       corridor_id: 'NCR-COR-03',
@@ -798,8 +802,9 @@ export function fetchSupabaseCorridors(zoneId?: string, divisionId?: string): an
       length_km: 97,
       congestion_level: 'LOW',
       track_type: 'Double High-Speed Electric Line (120-130 km/h)',
-      active_trains_count: 5,
+      speed_limit_kmph: 120,
       speed_restrictions: 0,
+      train_ids: ['12628', '12616', '12724', '12138', '11078'],
     },
     {
       corridor_id: 'NR-COR-01',
@@ -812,12 +817,55 @@ export function fetchSupabaseCorridors(zoneId?: string, divisionId?: string): an
       length_km: 448,
       congestion_level: 'LOW',
       track_type: 'Double Electric Track (130 km/h)',
-      active_trains_count: 6,
+      speed_limit_kmph: 130,
       speed_restrictions: 0,
+      train_ids: ['12011', '12424'],
+    },
+    {
+      corridor_id: 'NR-COR-02',
+      zone_id: 'nr',
+      zone_name: 'Northern Railway',
+      division_id: 'dli',
+      division_name: 'Delhi Division',
+      name: 'NR Nizamuddin — Faridabad — Palwal Section',
+      section: 'Hazrat Nizamuddin (NZM) — Faridabad (FDB) — Palwal (PWL)',
+      length_km: 60,
+      congestion_level: 'MODERATE',
+      track_type: 'Triple/Quadruple Electric Track',
+      speed_limit_kmph: 110,
+      speed_restrictions: 1,
+      train_ids: ['12049', '12433'],
+    },
+    {
+      corridor_id: 'NR-COR-03',
+      zone_id: 'nr',
+      zone_name: 'Northern Railway',
+      division_id: 'lko',
+      division_name: 'Lucknow Division',
+      name: 'NR Ghaziabad — Moradabad — Lucknow Trunk',
+      section: 'Ghaziabad (GZB) — Moradabad (MB) — Bareilly (BE) — Lucknow (LKO)',
+      length_km: 492,
+      congestion_level: 'MODERATE',
+      track_type: 'Double High-Speed Electric Line',
+      speed_limit_kmph: 120,
+      speed_restrictions: 1,
+      train_ids: ['12004', '12229'],
     },
   ];
 
-  let filtered = allCorridors;
+  // Enrich with active trains
+  const enriched = allCorridors.map((c) => {
+    const activeTrains = DEFAULT_VERIFIED_TRAINS.filter((t) =>
+      (c.train_ids || []).includes(t.train_id) || (c.division_id && t.division_id === c.division_id)
+    );
+    return {
+      ...c,
+      active_trains: activeTrains,
+      active_trains_count: activeTrains.length,
+    };
+  });
+
+  let filtered = enriched;
   if (zoneId) {
     filtered = filtered.filter((c) => c.zone_id.toLowerCase() === zoneId.toLowerCase());
   }
@@ -1289,16 +1337,18 @@ export async function fetchSupabaseStationTimetable(stationCode: string): Promis
             source_station: t.source_station || 'Origin',
             destination_station: t.destination_station || 'Destination',
             intermediate_summary: `${t.source_station || 'Origin'} ➔ ${t.destination_station || 'Destination'}`,
-            delay_minutes: delay,
+            delay_minutes: Math.round(delay || 0),
             platform,
             status,
           };
+
+          const delayMins = Math.round(delay || 0);
 
           if ((stop.sequence_number || 2) > 1) {
             arrivals.push({
               ...itemBase,
               scheduled_time: arrSched,
-              predicted_time: addMinutesToClockTime(arrSched, delay),
+              predicted_time: delayMins > 0 ? addMinutesToClockTime(arrSched, delayMins) : arrSched,
               is_origin: false,
               is_destination: t.destination_station_code === code,
             });
@@ -1308,7 +1358,7 @@ export async function fetchSupabaseStationTimetable(stationCode: string): Promis
             departures.push({
               ...itemBase,
               scheduled_time: depSched,
-              predicted_time: addMinutesToClockTime(depSched, delay),
+              predicted_time: delayMins > 0 ? addMinutesToClockTime(depSched, delayMins) : depSched,
               is_origin: (stop.sequence_number || 1) === 1,
               is_destination: false,
             });

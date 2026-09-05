@@ -5,6 +5,7 @@ import {
   RefreshCw, Loader2, Gauge, Zap, Landmark, Building2, ChevronRight, Lock
 } from 'lucide-react';
 import { getCorridors } from '../services/api';
+import { DEFAULT_VERIFIED_TRAINS } from '../services/supabaseDataService';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatTime12h } from '../utils/formatters';
@@ -73,13 +74,20 @@ export default function CorridorView() {
     try {
       const data = await getCorridors(zoneId);
       const rawList: CorridorItem[] = data.corridors || [];
-      // Normalize any residual HDN references to NCR-CDR
-      const list = rawList.map((c) => {
-        if (c.corridor_id === 'HDN-1') {
+      // Remove any legacy HDN-1 or NCR-CDR so only division corridors (e.g. NCR-COR-01, NCR-COR-02, NCR-COR-03) are displayed
+      const filteredList = rawList.filter(
+        (c) => c.corridor_id !== 'HDN-1' && c.corridor_id !== 'NCR-CDR'
+      );
+      // Ensure each corridor has active_trains populated
+      const list = filteredList.map((c) => {
+        if (!c.active_trains || c.active_trains.length === 0) {
+          const matchingTrains = DEFAULT_VERIFIED_TRAINS.filter(
+            (t) => (c.train_ids && c.train_ids.includes(t.train_id)) || (c.division_id && t.division_id === c.division_id)
+          );
           return {
             ...c,
-            corridor_id: 'NCR-CDR',
-            name: c.name.replace(/HDN-1/g, 'NCR-CDR'),
+            active_trains: matchingTrains,
+            active_trains_count: matchingTrains.length,
           };
         }
         return c;
@@ -148,15 +156,15 @@ export default function CorridorView() {
               </>
             )}
             <ChevronRight className="w-3 h-3 text-blue-400" />
-            <span className="text-emerald-300 font-bold">NCR-CDR / {t('nav_corridor_monitor', 'Corridors')}</span>
+            <span className="text-emerald-300 font-bold">{activeCorridor?.corridor_id || activeZoneMeta.code} / {t('nav_corridor_monitor', 'Corridors')}</span>
           </div>
 
           <h1 className="font-display font-bold text-xl md:text-2xl text-white flex items-center gap-2.5">
             <Layers className="w-6 h-6 text-blue-400" />
-            {t('hdn_corridor_title', 'NCR-CDR Trunk & Zonal Corridor Monitor')}
+            {t('corridor_monitor_title', 'High-Density Network & Zonal Corridor Monitor')}
           </h1>
           <p className="text-xs text-blue-200/80 mt-0.5">
-            {t('hdn_corridor_desc', 'Operating authority partitioned strictly by Railway Zone and Section Divisions')}
+            {t('corridor_monitor_desc', 'Operating authority partitioned strictly by Railway Zone and Section Divisions')}
           </p>
         </div>
 

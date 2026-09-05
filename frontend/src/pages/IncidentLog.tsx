@@ -21,7 +21,7 @@ export default function IncidentLog() {
   // Form state
   const [newType, setNewType] = useState('SIGNAL_HOLD');
   const [newSeverity, setNewSeverity] = useState('HIGH');
-  const [newCorridor, setNewCorridor] = useState('NCR-CDR');
+  const [newCorridor, setNewCorridor] = useState('NCR-COR-01');
   const [newSection, setNewSection] = useState('Tundla - Firozabad Block Section');
   const [newTitle, setNewTitle] = useState('');
   const [newDescription, setNewDescription] = useState('');
@@ -170,10 +170,11 @@ export default function IncidentLog() {
             onChange={(e) => setSelectedCorridor(e.target.value)}
             className="w-full bg-white border border-blue-200/80 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 shadow-xs font-medium"
           >
-            <option value="ALL">All Corridors (NCR-CDR & Zonal)</option>
-            <option value="NCR-CDR">NCR-CDR (Delhi - Howrah Trunk)</option>
-            <option value="HDN-2">HDN-2 (Delhi - Mumbai Trunk)</option>
-            <option value="HDN-3">HDN-3 (Howrah - Mumbai Trunk)</option>
+            <option value="ALL">All Corridors (NCR & NR)</option>
+            <option value="NCR-COR-01">NCR-COR-01 (Ghaziabad - Prayagraj)</option>
+            <option value="NCR-COR-02">NCR-COR-02 (Palwal - Agra Cantt)</option>
+            <option value="NCR-COR-03">NCR-COR-03 (Gwalior - Jhansi)</option>
+            <option value="NR-COR-01">NR-COR-01 (New Delhi - Amritsar)</option>
           </select>
         </div>
 
@@ -341,9 +342,10 @@ export default function IncidentLog() {
                     onChange={(e) => setNewCorridor(e.target.value)}
                     className="w-full bg-white border border-blue-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
                   >
-                    <option value="NCR-CDR">NCR-CDR (Delhi - Howrah)</option>
-                    <option value="HDN-2">HDN-2 (Delhi - Mumbai)</option>
-                    <option value="HDN-3">HDN-3 (Howrah - Mumbai)</option>
+                    <option value="NCR-COR-01">NCR-COR-01 (Ghaziabad - Prayagraj)</option>
+                    <option value="NCR-COR-02">NCR-COR-02 (Palwal - Agra Cantt)</option>
+                    <option value="NCR-COR-03">NCR-COR-03 (Gwalior - Jhansi)</option>
+                    <option value="NR-COR-01">NR-COR-01 (New Delhi - Amritsar)</option>
                   </select>
                 </div>
                 <div>

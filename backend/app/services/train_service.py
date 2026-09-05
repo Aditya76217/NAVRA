@@ -144,20 +144,6 @@ DIVISIONS_REGISTRY = {
 ZONE_CORRIDORS = {
     "ncr": [
         {
-            "corridor_id": "NCR-CDR",
-            "zone_id": "ncr",
-            "zone_name": "North Central Railway",
-            "division_id": "pryj",
-            "division_name": "Prayagraj Division",
-            "name": "NCR-CDR Delhi — Howrah Main Trunk Corridor",
-            "section": "New Delhi (NDLS) — Kanpur (CNB) — Prayagraj (PRYJ) — Pt. Deen Dayal Upadhyaya (DDU)",
-            "length_km": 792,
-            "congestion_level": "MODERATE",
-            "track_type": "Quadruple Automatic Signalled Electric Track (130-160 km/h)",
-            "speed_limit_kmph": 130,
-            "train_ids": ["12418", "22436", "12301", "12276", "14164", "12560"],
-        },
-        {
             "corridor_id": "NCR-COR-01",
             "zone_id": "ncr",
             "zone_name": "North Central Railway",
