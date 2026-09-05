@@ -167,13 +167,8 @@ class ETAEngine:
             station_etas.append({
                 "station_code": s.get("station_code", ""),
                 "station_name": s.get("station_name", ""),
-                "platform": s.get("platform") or s.get("platform_number"),
                 "scheduled_arrival": s.get("scheduled_arrival", ""),
-                "scheduled_departure": s.get("scheduled_departure"),
                 "predicted_arrival": s.get("scheduled_arrival", ""),
-                "predicted_departure": s.get("scheduled_departure"),
-                "actual_arrival": s.get("actual_arrival") or s.get("scheduled_arrival"),
-                "actual_departure": s.get("actual_departure") or s.get("scheduled_departure"),
                 "expected_delay_minutes": 0,
                 "predicted_dwell_minutes": s.get("halt_minutes", 2),
                 "is_completed": True,
@@ -187,17 +182,12 @@ class ETAEngine:
             # Decrease confidence for stations further away
             distance_decay = max(0.5, 1.0 - (i * 0.03))
             station_conf = round(min(0.99, conf * distance_decay), 2)
-            sched_idx = current_idx + 1 + i
-            orig_stop = schedule[sched_idx] if sched_idx < len(schedule) else {}
 
             station_etas.append({
                 "station_code": p["station_code"],
                 "station_name": p["station_name"],
-                "platform": orig_stop.get("platform") or orig_stop.get("platform_number") or p.get("platform"),
                 "scheduled_arrival": p["scheduled_arrival"],
-                "scheduled_departure": orig_stop.get("scheduled_departure") or p.get("scheduled_departure"),
                 "predicted_arrival": p["predicted_arrival"],
-                "predicted_departure": p.get("predicted_departure"),
                 "expected_delay_minutes": p["expected_delay_minutes"],
                 "predicted_dwell_minutes": p["predicted_dwell_time_min"],
                 "is_completed": False,

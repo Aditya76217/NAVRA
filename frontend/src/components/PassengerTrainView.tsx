@@ -9,7 +9,7 @@ import NetworkMap from './NetworkMap';
 import AnnouncementAudio from './AnnouncementAudio';
 import ShareDossier from './ShareDossier';
 import { formatDelay, formatDelayCompact, formatTime12h } from '../utils/formatters';
-import { addMinutesToClockTime, getStationPlatform, formatPlatformDisplay } from '../services/supabaseDataService';
+import { addMinutesToClockTime } from '../services/supabaseDataService';
 import { useLanguage } from '../context/LanguageContext';
 
 interface PassengerTrainViewProps {
@@ -42,18 +42,12 @@ export default function PassengerTrainView({
   let stationEtas = eta?.station_etas || [];
   if (stationEtas.length === 0 && schedule && schedule.length > 0) {
     stationEtas = schedule.map((s: any, idx: number) => {
-      const schedArr = s.scheduled_arrival || s.scheduled_departure || '12:00';
-      const schedDep = s.scheduled_departure || s.scheduled_arrival || '12:10';
+      const schedTime = s.scheduled_arrival || s.scheduled_departure || '12:00';
       return {
         station_code: s.station_code,
         station_name: s.station_name,
-        platform: s.platform || null,
-        scheduled_arrival: schedArr,
-        scheduled_departure: schedDep,
-        predicted_arrival: s.is_completed ? schedArr : addMinutesToClockTime(schedArr, currentDelay),
-        predicted_departure: s.is_completed ? schedDep : addMinutesToClockTime(schedDep, currentDelay),
-        actual_arrival: s.is_completed ? schedArr : null,
-        actual_departure: s.is_completed ? schedDep : null,
+        scheduled_arrival: schedTime,
+        predicted_arrival: s.is_completed ? schedTime : addMinutesToClockTime(schedTime, currentDelay),
         expected_delay_minutes: s.is_completed ? 0 : currentDelay,
         predicted_dwell_minutes: s.halt_minutes || 2,
         is_completed: s.is_completed ?? (idx === 0),
@@ -62,32 +56,6 @@ export default function PassengerTrainView({
       };
     });
   }
-
-  // Ensure all stops have canonical platform and schedule timing resolved
-  stationEtas = stationEtas.map((s: any) => {
-    const schedMatch = schedule.find((sch: any) => sch.station_code === s.station_code);
-    const resolvedPlatform = getStationPlatform(
-      info?.train_id,
-      s.station_code,
-      s.platform || schedMatch?.platform
-    );
-    return {
-      ...s,
-      platform: resolvedPlatform,
-      scheduled_departure: s.scheduled_departure || schedMatch?.scheduled_departure || s.scheduled_arrival,
-      halt_minutes: s.predicted_dwell_minutes || schedMatch?.halt_minutes || 2,
-    };
-  });
-
-  const currentStop = stationEtas.find((s: any) => s.is_current) || null;
-  const nextStop =
-    stationEtas.find((s: any) => !s.is_completed && !s.is_current) ||
-    stationEtas.find((s: any) => !s.is_completed) ||
-    stationEtas[stationEtas.length - 1] ||
-    null;
-
-  const activePlatformCode = currentStop?.platform || nextStop?.platform || stationEtas[0]?.platform || null;
-  const passengerPlatform = activePlatformCode ? `PF-${activePlatformCode}` : '';
 
   // Determine current humanized location string
   const displayLocation =
@@ -190,28 +158,33 @@ export default function PassengerTrainView({
           </div>
 
           {/* Passenger Actions: Share & Audio Announcement */}
-          <div className="flex flex-wrap items-center gap-2">
-            <ShareDossier
-              trainNumber={info?.train_id || ''}
-              trainName={tTrain(info?.train_name || '')}
-              origin={tStation(info?.source_station || '')}
-              destination={tStation(info?.destination_station || '')}
-              destinationEta={formatTime12h(eta?.destination_eta) || ''}
-              currentDelay={currentDelay}
-              confidence={eta?.confidence || 0.85}
-              platform={passengerPlatform}
-              nextStation={tStation(nextStop?.station_name || eta?.next_station || state?.next_station_name || '')}
-              distanceToNextKm={state?.distance_to_next_km}
-            />
-            <AnnouncementAudio
-              trainNumber={info?.train_id || ''}
-              trainName={tTrain(info?.train_name || '')}
-              destination={tStation(info?.destination_station || '')}
-              eta={eta?.destination_eta || ''}
-              delayMinutes={currentDelay}
-              platform={passengerPlatform}
-            />
-          </div>
+          {(() => {
+            const passengerPlatform = `PF-${(parseInt(info?.train_id || '1') % 7) + 1}`;
+            return (
+              <div className="flex flex-wrap items-center gap-2">
+                <ShareDossier
+                  trainNumber={info?.train_id || ''}
+                  trainName={tTrain(info?.train_name || '')}
+                  origin={tStation(info?.source_station || '')}
+                  destination={tStation(info?.destination_station || '')}
+                  destinationEta={formatTime12h(eta?.destination_eta) || ''}
+                  currentDelay={currentDelay}
+                  confidence={eta?.confidence || 0.85}
+                  platform={passengerPlatform}
+                  nextStation={tStation(eta?.next_station || state?.next_station_name || '')}
+                  distanceToNextKm={state?.distance_to_next_km}
+                />
+                <AnnouncementAudio
+                  trainNumber={info?.train_id || ''}
+                  trainName={tTrain(info?.train_name || '')}
+                  destination={tStation(info?.destination_station || '')}
+                  eta={eta?.destination_eta || ''}
+                  delayMinutes={currentDelay}
+                  platform={passengerPlatform}
+                />
+              </div>
+            );
+          })()}
         </div>
 
         {/* Core Status Highlights Bar */}
@@ -257,33 +230,14 @@ export default function PassengerTrainView({
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
               {t('next_stop')}
             </span>
-            <div className="mt-1 font-bold text-sm text-slate-900 truncate flex items-center gap-1.5 flex-wrap">
-              <span>{tStation(nextStop?.station_name || eta?.next_station || state?.next_station_name || t('approaching'))}</span>
-              {nextStop?.station_code && (
-                <span className="font-mono text-[11px] text-blue-700 font-bold bg-blue-50 px-1 py-0.2 rounded border border-blue-200">
-                  {nextStop.station_code}
-                </span>
-              )}
+            <div className="mt-1 font-bold text-sm text-slate-900 truncate">
+              {tStation(eta?.next_station || state?.next_station_name || t('approaching'))}
             </div>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border font-mono ${
-                nextStop?.platform
-                  ? 'bg-blue-100/90 text-blue-900 border-blue-300'
-                  : 'bg-slate-100 text-slate-500 border-slate-200'
-              }`}>
-                {nextStop?.platform ? `Platform ${nextStop.platform}` : 'Platform —'}
+            {eta?.next_station_eta && (
+              <span className="text-[11px] text-blue-700 font-mono font-bold block">
+                ETA {formatTime12h(eta?.next_station_eta)}
               </span>
-              {(nextStop?.predicted_arrival || eta?.next_station_eta) && (
-                <span className="text-[11px] text-blue-800 font-mono font-bold">
-                  ETA {formatTime12h(nextStop?.predicted_arrival || eta?.next_station_eta)}
-                </span>
-              )}
-              {((nextStop?.expected_delay_minutes ?? currentDelay) > 0) && (
-                <span className="text-[10px] font-mono text-amber-600 font-bold">
-                  +{nextStop?.expected_delay_minutes ?? currentDelay}m
-                </span>
-              )}
-            </div>
+            )}
           </div>
 
           <div className="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80">
@@ -466,36 +420,20 @@ export default function PassengerTrainView({
                           : ''
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-slate-900">
                               {tStation(s.station_name)}
                             </span>
                             <span className="font-mono text-[11px] text-blue-700 bg-blue-100 px-1.5 py-0.2 rounded font-bold">
                               {s.station_code}
                             </span>
-                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border font-mono ${
-                              s.platform
-                                ? 'bg-slate-100 text-slate-800 border-slate-300'
-                                : 'bg-slate-50 text-slate-500 border-slate-200'
-                            }`}>
-                              {s.platform ? `Platform ${s.platform}` : 'Platform —'}
-                            </span>
                             {isCurrent && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1677FF] text-white animate-pulse">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1677FF] text-white">
                                 {t('next_stop')}
                               </span>
                             )}
-                          </div>
-                          <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
-                            <span>{t('col_sched', 'Sched')}: {formatTime12h(s.scheduled_arrival)}</span>
-                            {s.scheduled_departure && s.scheduled_departure !== s.scheduled_arrival && (
-                              <span>• Dep: {formatTime12h(s.scheduled_departure)}</span>
-                            )}
-                            {s.halt_minutes ? (
-                              <span>• Halt: {s.halt_minutes}m</span>
-                            ) : null}
                           </div>
                         </div>
 
@@ -506,7 +444,7 @@ export default function PassengerTrainView({
                               : `ETA ${formatTime12h(s.predicted_arrival || s.scheduled_arrival)}`}
                           </div>
                           {!isCompleted && s.expected_delay_minutes > 0 && (
-                            <span className="text-[10px] font-mono text-amber-600 font-bold block mt-0.5">
+                            <span className="text-[10px] font-mono text-amber-600 font-bold">
                               +{s.expected_delay_minutes} {t('min')}
                             </span>
                           )}
@@ -530,11 +468,10 @@ export default function PassengerTrainView({
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                      <th className="px-3 py-2.5">{t('station')}</th>
-                      <th className="px-2.5 py-2.5 text-center">{t('col_platform', 'Platform')}</th>
-                      <th className="px-2.5 py-2.5 text-center">{t('scheduled')}</th>
-                      <th className="px-2.5 py-2.5 text-center">{t('expected')}</th>
-                      <th className="px-2.5 py-2.5 text-center">{t('status')}</th>
+                      <th className="px-3.5 py-2.5">{t('station')}</th>
+                      <th className="px-3.5 py-2.5 text-center">{t('scheduled')}</th>
+                      <th className="px-3.5 py-2.5 text-center">{t('expected')}</th>
+                      <th className="px-3.5 py-2.5 text-center">{t('status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
@@ -548,29 +485,17 @@ export default function PassengerTrainView({
                           key={idx}
                           className={isCurrent ? 'bg-blue-50/60 font-bold' : 'hover:bg-slate-50/60'}
                         >
-                          <td className="px-3 py-2.5">
+                          <td className="px-3.5 py-2.5">
                             <div className="font-bold text-slate-900">{tStation(st.station_name)}</div>
                             <div className="font-mono text-[10px] text-slate-500">{st.station_code}</div>
                           </td>
-                          <td className="px-2.5 py-2.5 text-center">
-                            <span className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold border inline-block ${
-                              st.platform
-                                ? 'bg-slate-100 text-slate-800 border-slate-300'
-                                : 'bg-slate-50 text-slate-400 border-slate-200'
-                            }`}>
-                              {st.platform ? `Platform ${st.platform}` : 'Platform —'}
-                            </span>
+                          <td className="px-3.5 py-2.5 text-center font-mono text-slate-600">
+                            {formatTime12h(st.scheduled_arrival)}
                           </td>
-                          <td className="px-2.5 py-2.5 text-center font-mono text-slate-600">
-                            <div>{formatTime12h(st.scheduled_arrival)}</div>
-                            {st.scheduled_departure && st.scheduled_departure !== st.scheduled_arrival && (
-                              <div className="text-[10px] text-slate-400">Dep {formatTime12h(st.scheduled_departure)}</div>
-                            )}
-                          </td>
-                          <td className="px-2.5 py-2.5 text-center font-mono font-bold text-slate-900">
+                          <td className="px-3.5 py-2.5 text-center font-mono font-bold text-slate-900">
                             {formatTime12h(st.predicted_arrival || st.scheduled_arrival)}
                           </td>
-                          <td className="px-2.5 py-2.5 text-center">
+                          <td className="px-3.5 py-2.5 text-center">
                             {isPassed ? (
                               <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold text-[10px]">
                                 ✓ {t('departed')}

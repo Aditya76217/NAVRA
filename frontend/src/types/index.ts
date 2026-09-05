@@ -32,7 +32,6 @@ export interface TrainListItem {
     station_name: string;
     scheduled_arrival: string;
     scheduled_departure: string;
-    platform?: string | null;
   }>;
   route_section?: string;
   timestamp?: string;
@@ -67,13 +66,8 @@ export interface ETARange {
 export interface StationETA {
   station_code: string;
   station_name: string;
-  platform?: string | null;
   scheduled_arrival: string;
-  scheduled_departure?: string | null;
   predicted_arrival: string;
-  predicted_departure?: string | null;
-  actual_arrival?: string | null;
-  actual_departure?: string | null;
   expected_delay_minutes: number;
   predicted_dwell_minutes: number;
   is_completed: boolean;

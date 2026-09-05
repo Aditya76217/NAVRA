@@ -15,13 +15,8 @@ class StationETA(BaseModel):
     """ETA prediction for a single station."""
     station_code: str
     station_name: str
-    platform: Optional[str] = None
     scheduled_arrival: Optional[str] = None
-    scheduled_departure: Optional[str] = None
     predicted_arrival: str
-    predicted_departure: Optional[str] = None
-    actual_arrival: Optional[str] = None
-    actual_departure: Optional[str] = None
     expected_delay_minutes: float
     predicted_dwell_minutes: Optional[float] = None
     is_completed: bool = False
