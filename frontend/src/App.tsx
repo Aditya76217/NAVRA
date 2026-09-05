@@ -49,7 +49,7 @@ export default function App() {
               <Route path="train/:trainId" element={<TrainDetails />} />
               <Route path="stations" element={<StationBoard />} />
               <Route path="station-display" element={<StationDisplay />} />
-              <Route path="alerts" element={<PassengerAlerts />} />
+              <Route path="alerts" element={<Navigate to="/" replace />} />
             </Route>
 
             {/* Seamless backward compatibility: redirect /passenger/* to root routes */}
@@ -61,7 +61,7 @@ export default function App() {
             <Route path="/passenger/train/:trainId" element={<LegacyTrainRedirect />} />
             <Route path="/passenger/stations" element={<Navigate to="/stations" replace />} />
             <Route path="/passenger/station-display" element={<Navigate to="/station-display" replace />} />
-            <Route path="/passenger/alerts" element={<Navigate to="/alerts" replace />} />
+            <Route path="/passenger/alerts" element={<Navigate to="/" replace />} />
 
             {/* Portal Selector Gateway (Accessible if needed) */}
             <Route path="/portal" element={<LandingPage />} />

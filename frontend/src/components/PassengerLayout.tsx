@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import {
-  Train, FileText, Activity, Building2, Star, ShieldAlert,
+  Train, FileText, Activity, Building2, Star,
   Menu, X, Sparkles, Clock, ExternalLink
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -49,7 +49,6 @@ export default function PassengerLayout() {
     { path: '/pnr', label: t('nav_pnr_enquiry', 'PNR Enquiry'), icon: FileText },
     { path: '/stations', label: t('nav_station_timetable', 'Station Timetable'), icon: Building2 },
     { path: '/station-display', label: t('nav_platform_display', 'Platform Display'), icon: Activity },
-    { path: '/alerts', label: t('nav_passenger_alerts', 'Travel Alerts'), icon: ShieldAlert },
   ];
 
   return (
