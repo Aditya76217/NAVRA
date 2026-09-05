@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  ShieldAlert, Lock, CheckCircle2, AlertTriangle, Train,
+  Lock, CheckCircle2, AlertTriangle, Train,
   Clock, ArrowRight, RefreshCw, Layers, Building2, User,
   Sparkles, Search, ShieldCheck, MapPin, Landmark
 } from 'lucide-react';
@@ -324,15 +324,6 @@ export default function ZoneDashboard() {
               <Layers className="w-3.5 h-3.5 text-amber-300" />
               Zone Corridors
             </Link>
-            {role !== 'ADMIN' && (
-              <Link
-                to="/operations/incidents"
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
-              >
-                <ShieldAlert className="w-3.5 h-3.5 text-rose-300" />
-                Zonal Incidents & PSR
-              </Link>
-            )}
           </div>
         </div>
       </div>

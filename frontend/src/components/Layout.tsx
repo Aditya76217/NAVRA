@@ -70,7 +70,6 @@ export default function Layout() {
           { path: `/zone/${user?.zone_id || 'ncr'}`, label: t('nav_zone_control', 'Zone Control'), icon: Monitor },
           { path: `/division/${user?.authorized_divisions?.[0] || 'pryj'}`, label: t('nav_division_monitor', 'Division Monitor'), icon: Landmark },
           { path: '/corridor', label: t('nav_corridor_monitor', 'Corridor Monitor'), icon: Layers },
-          { path: '/incidents', label: t('nav_incidents', 'Zonal Incidents'), icon: ShieldAlert },
           { path: '/', label: t('nav_fleet_overview', 'Fleet Overview'), icon: LayoutDashboard },
         ];
       case 'DIVISION_CONTROLLER':
