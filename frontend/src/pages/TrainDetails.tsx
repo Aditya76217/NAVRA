@@ -27,7 +27,7 @@ import {
   useTrainLocationsRealtime,
   usePredictionsRealtime,
 } from '../hooks/useSupabaseRealtime';
-import { addMinutesToClockTime } from '../services/supabaseDataService';
+import { addMinutesToClockTime, getStationPlatform, formatPlatformDisplay } from '../services/supabaseDataService';
 
 export default function TrainDetails() {
   const { t, tTrain, tStation, tStatus } = useLanguage();
@@ -39,7 +39,7 @@ export default function TrainDetails() {
   const [simOpen, setSimOpen] = useState(false);
   const [simUpdating, setSimUpdating] = useState(false);
   const [operatorPreviewPassenger, setOperatorPreviewPassenger] = useState(false);
-  const [platform, setPlatform] = useState<string>(`PF-${(parseInt(trainId || '1') % 7) + 1}`);
+  const [simPlatformOverride, setSimPlatformOverride] = useState<string | null>(null);
   const [platformSyncCountdown, setPlatformSyncCountdown] = useState<number | null>(null);
 
   // Manual sliders
@@ -204,12 +204,18 @@ export default function TrainDetails() {
   let stationEtas = eta?.station_etas || [];
   if (stationEtas.length === 0 && schedule && schedule.length > 0) {
     stationEtas = schedule.map((s: any, idx: number) => {
-      const schedTime = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      const schedArr = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      const schedDep = s.scheduled_departure || s.scheduled_arrival || '12:10';
       return {
         station_code: s.station_code,
         station_name: s.station_name,
-        scheduled_arrival: schedTime,
-        predicted_arrival: s.is_completed ? schedTime : addMinutesToClockTime(schedTime, delay),
+        platform: s.platform || null,
+        scheduled_arrival: schedArr,
+        scheduled_departure: schedDep,
+        predicted_arrival: s.is_completed ? schedArr : addMinutesToClockTime(schedArr, delay),
+        predicted_departure: s.is_completed ? schedDep : addMinutesToClockTime(schedDep, delay),
+        actual_arrival: s.is_completed ? schedArr : null,
+        actual_departure: s.is_completed ? schedDep : null,
         expected_delay_minutes: s.is_completed ? 0 : delay,
         predicted_dwell_minutes: s.halt_minutes || 2,
         is_completed: s.is_completed ?? (idx === 0),
@@ -218,6 +224,32 @@ export default function TrainDetails() {
       };
     });
   }
+
+  // Ensure all stations in stationEtas have platform and schedule timings mapped
+  stationEtas = stationEtas.map((s: any) => {
+    const schedMatch = schedule.find((sch: any) => sch.station_code === s.station_code);
+    const resolvedPlatform = getStationPlatform(
+      info?.train_id,
+      s.station_code,
+      s.platform || schedMatch?.platform
+    );
+    return {
+      ...s,
+      platform: resolvedPlatform,
+      scheduled_departure: s.scheduled_departure || schedMatch?.scheduled_departure || s.scheduled_arrival,
+      halt_minutes: s.predicted_dwell_minutes || schedMatch?.halt_minutes || 2,
+    };
+  });
+
+  const currentStop = stationEtas.find((s: any) => s.is_current) || null;
+  const nextStop =
+    stationEtas.find((s: any) => !s.is_completed && !s.is_current) ||
+    stationEtas.find((s: any) => !s.is_completed) ||
+    stationEtas[stationEtas.length - 1] ||
+    null;
+
+  const activePlatformCode = simPlatformOverride || currentStop?.platform || nextStop?.platform || stationEtas[0]?.platform || null;
+  const platform = activePlatformCode ? `PF-${activePlatformCode}` : '';
 
   // Route map coordinates
   const routeCoordinates = schedule
@@ -412,9 +444,11 @@ export default function TrainDetails() {
         timestamp={state?.timestamp || state?.last_updated}
         currentLocation={tStation(state?.current_location || state?.current_station_name)}
         previousLocation={tStation(state?.previous_location || state?.previous_station_name)}
-        nextStation={tStation(eta?.next_station || state?.next_station_name)}
+        nextStation={tStation(nextStop?.station_name || eta?.next_station || state?.next_station_name)}
+        nextStationCode={nextStop?.station_code || eta?.next_station_code}
+        nextStationPlatform={nextStop?.platform}
         distanceToNextKm={state?.distance_to_next_km}
-        estimatedArrival={eta?.next_station_eta}
+        estimatedArrival={formatTime12h(nextStop?.predicted_arrival || eta?.next_station_eta)}
         currentDelay={delay}
         routeSection={state?.route_section}
         dataSource={state?.data_source}
@@ -667,10 +701,20 @@ export default function TrainDetails() {
 
       {/* Station Schedule & Real-Time Dynamic Timeline */}
       <div className="bg-white rounded-2xl border border-blue-100 p-5 sm:p-6 shadow-xl shadow-blue-950/5">
-        <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 mb-4 flex items-center gap-2">
-          <Clock className="w-5 h-5 text-[#1677FF]" />
-          {t('dynamic_schedule_progression')}
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-100/70 pb-4 mb-4">
+          <div>
+            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-[#1677FF]" />
+              {t('dynamic_schedule_progression')}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Live intermediate station progress, platform assignments, dynamic delay forecasts & timetable sync
+            </p>
+          </div>
+          <span className="text-xs font-mono font-bold text-blue-800 bg-blue-50 border border-blue-200 px-3 py-1 rounded-xl self-start sm:self-auto">
+            {stationEtas.filter((s: any) => s.is_completed).length} / {stationEtas.length} Halts Completed
+          </span>
+        </div>
 
         <div className="space-y-0">
           {stationEtas.map((s: any, idx: number) => {
@@ -710,9 +754,25 @@ export default function TrainDetails() {
                         <span className="font-mono text-xs text-blue-800 bg-blue-100 px-1.5 py-0.5 rounded font-bold">
                           {s.station_code}
                         </span>
+                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border font-mono ${
+                          s.platform
+                            ? 'bg-slate-100 text-slate-800 border-slate-300'
+                            : 'bg-slate-50 text-slate-400 border-slate-200'
+                        }`}>
+                          {s.platform ? `Platform ${s.platform}` : 'Platform —'}
+                        </span>
                         {isCurrent && (
                           <span className="badge-neon badge-on-time text-[9px] py-0 px-1.5 font-bold">{t('current_section')}</span>
                         )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                        <span>{t('col_sched', 'Sched')}: {formatTime12h(s.scheduled_arrival)}</span>
+                        {s.scheduled_departure && s.scheduled_departure !== s.scheduled_arrival && (
+                          <span>• Dep: {formatTime12h(s.scheduled_departure)}</span>
+                        )}
+                        {s.halt_minutes ? (
+                          <span>• Halt: {s.halt_minutes}m</span>
+                        ) : null}
                       </div>
                     </div>
 

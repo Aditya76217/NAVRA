@@ -20,6 +20,8 @@ export interface GPSLiveTrackerProps {
   currentLocation?: string;
   previousLocation?: string;
   nextStation?: string;
+  nextStationCode?: string;
+  nextStationPlatform?: string | null;
   distanceToNextKm?: number;
   estimatedArrival?: string;
   currentDelay?: number;
@@ -42,6 +44,8 @@ export default function GPSLiveTrackerCard({
   currentLocation,
   previousLocation,
   nextStation,
+  nextStationCode,
+  nextStationPlatform,
   distanceToNextKm = 14.8,
   estimatedArrival,
   currentDelay = 0,
@@ -319,14 +323,30 @@ export default function GPSLiveTrackerCard({
             {t('next_station_eta', 'Next Station / ETA')}
           </span>
           <div className="mt-1">
-            <span className="font-bold text-xs sm:text-sm text-slate-900 truncate block">
-              {tStation(nextStation || 'Approaching Station')}
-            </span>
-            {estimatedArrival && (
-              <span className="font-mono font-bold text-[11px] text-[#1677FF] block mt-0.5">
-                ETA {estimatedArrival}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                {tStation(nextStation || 'Approaching Station')}
               </span>
-            )}
+              {nextStationCode && (
+                <span className="font-mono text-[10px] text-blue-700 font-bold bg-blue-100 px-1 py-0.2 rounded">
+                  {nextStationCode}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                nextStationPlatform
+                  ? 'bg-blue-100 text-blue-900 border-blue-300'
+                  : 'bg-slate-100 text-slate-400 border-slate-200'
+              }`}>
+                {nextStationPlatform ? `Platform ${nextStationPlatform}` : 'Platform —'}
+              </span>
+              {estimatedArrival && (
+                <span className="font-mono font-bold text-[11px] text-[#1677FF]">
+                  ETA {estimatedArrival}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 

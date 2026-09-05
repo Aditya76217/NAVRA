@@ -80,7 +80,9 @@ export default function AnnouncementAudio({
     // Prepare Speech
     setTimeout(() => {
       let announcementText = '';
-      const cleanPlatform = (platform || '').replace(/^(PF-?|Platform\s*)/i, '').trim() || '1';
+      const rawPlatform = (platform || '').replace(/^(PF-?|Platform\s*)/i, '').trim();
+      const hasValidPlatform = rawPlatform && !['null', 'undefined', 'none', '—', '-', 'nan'].includes(rawPlatform.toLowerCase());
+      const cleanPlatform = hasValidPlatform ? rawPlatform : '';
       const delayMins = Math.round(delayMinutes || 0);
       const isDelayed = delayMins > 0;
       const isDeparture = effectiveType === 'DEPARTURE';
@@ -96,14 +98,14 @@ export default function AnnouncementAudio({
         if (isDelayed) {
           const schedClause = cleanSchedHi ? `अपने निर्धारित समय ${cleanSchedHi} से ` : 'अपने निर्धारित समय से ';
           const movementClause = isDeparture
-            ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} से रवाना होने की संभावना है।`
-            : `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है।`;
+            ? (cleanPlatform ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} से रवाना होने की संभावना है।` : `रवाना होने की संभावना है। प्लेटफ़ॉर्म की सूचना जल्द दी जाएगी।`)
+            : (cleanPlatform ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है।` : `आने की संभावना है। प्लेटफ़ॉर्म की सूचना जल्द दी जाएगी।`);
 
           announcementText = `कृपया ध्यान दीजिए। गाड़ी संख्या ${spacedDigits}, ${spokenTrainName}, ${spokenDestination} को जाने वाली, ${schedClause}${delayMins} मिनट की देरी से चल रही है। इसके अब ${spokenEtaTime} ${movementClause} यात्रियों को हुई असुविधा के लिए हमें खेद है।`;
         } else {
           const movementClause = isDeparture
-            ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} से रवाना होने की संभावना है।`
-            : `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है।`;
+            ? (cleanPlatform ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} से रवाना होने की संभावना है।` : `रवाना होने की संभावना है।`)
+            : (cleanPlatform ? `प्लेटफ़ॉर्म क्रमांक ${cleanPlatform} पर आने की संभावना है।` : `आने की संभावना है।`);
 
           announcementText = `कृपया ध्यान दीजिए। गाड़ी संख्या ${spacedDigits}, ${spokenTrainName}, ${spokenDestination} को जाने वाली, अपने सही समय पर चल रही है। इसके ${spokenEtaTime} ${movementClause} धन्यवाद।`;
         }
@@ -116,14 +118,14 @@ export default function AnnouncementAudio({
         if (isDelayed) {
           const schedClause = spokenSchedTime ? `, scheduled at ${spokenSchedTime},` : '';
           const movementClause = isDeparture
-            ? `is now expected to depart at ${spokenEtaTime} from platform number ${cleanPlatform}.`
-            : `is now expected to arrive at ${spokenEtaTime} on platform number ${cleanPlatform}.`;
+            ? (cleanPlatform ? `is now expected to depart at ${spokenEtaTime} from platform number ${cleanPlatform}.` : `is now expected to depart at ${spokenEtaTime}. Platform information will be notified shortly.`)
+            : (cleanPlatform ? `is now expected to arrive at ${spokenEtaTime} on platform number ${cleanPlatform}.` : `is now expected to arrive at ${spokenEtaTime}. Platform information will be notified shortly.`);
 
           announcementText = `May I have your attention please. Train number ${spacedDigits}, ${trainName}, to ${destination}${schedClause} is running late by ${delayText}, and ${movementClause} Inconvenience caused is deeply regretted.`;
         } else {
           const movementClause = isDeparture
-            ? `is expected to depart at ${spokenEtaTime} from platform number ${cleanPlatform}.`
-            : `is expected to arrive at ${spokenEtaTime} on platform number ${cleanPlatform}.`;
+            ? (cleanPlatform ? `is expected to depart at ${spokenEtaTime} from platform number ${cleanPlatform}.` : `is expected to depart at ${spokenEtaTime}.`)
+            : (cleanPlatform ? `is expected to arrive at ${spokenEtaTime} on platform number ${cleanPlatform}.` : `is expected to arrive at ${spokenEtaTime}.`);
 
           announcementText = `May I have your attention please. Train number ${spacedDigits}, ${trainName}, to ${destination}, is running on time, and ${movementClause} Thank you.`;
         }

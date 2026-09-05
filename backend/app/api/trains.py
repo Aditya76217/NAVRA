@@ -145,6 +145,21 @@ async def get_train(
         "alert": "Rain may cause minor delays along the route" if rainfall > 5 else None,
     }
 
+    station_etas = eta.get("station_etas", []) if eta else []
+    enriched_schedule = []
+    for i, s in enumerate(schedule):
+        eta_data = next((e for e in station_etas if e.get("station_code") == s.get("station_code")), {})
+        platform_val = s.get("platform") or s.get("platform_number") or eta_data.get("platform")
+        enriched_schedule.append({
+            **s,
+            "platform": platform_val,
+            "is_completed": i < current_idx,
+            "is_current": i == current_idx,
+            "is_upcoming": i > current_idx,
+            "predicted_arrival": eta_data.get("predicted_arrival", s.get("scheduled_arrival")),
+            "expected_delay_minutes": eta_data.get("expected_delay_minutes", 0),
+        })
+
     # If Passenger, sanitize technical telemetry and controls
     if not is_operator:
         safe_state = {
@@ -166,13 +181,13 @@ async def get_train(
             "confidence": eta.get("confidence", 0.85),
             "next_station": next_stn,
             "next_station_eta": eta.get("next_station_eta"),
-            "station_etas": eta.get("station_etas", []),
+            "station_etas": station_etas,
             "weather_summary": weather_summary,
         }
         return {
             "info": train,
             "state": safe_state,
-            "schedule": schedule,
+            "schedule": enriched_schedule,
             "eta": safe_eta,
             "weather_summary": weather_summary,
             "humanized_location": location_text,
@@ -187,7 +202,7 @@ async def get_train(
     return {
         "info": train,
         "state": state,
-        "schedule": schedule,
+        "schedule": enriched_schedule,
         "eta": eta,
         "weather_summary": weather_summary,
         "humanized_location": location_text,

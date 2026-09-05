@@ -440,6 +440,154 @@ export async function fetchSupabaseTrainsOverview(): Promise<any | null> {
   }
 }
 
+// ── Platform Allocation Registry & Resolution ──────────────────────────────
+
+export const KNOWN_STATION_PLATFORMS: Record<string, string> = {
+  NDLS: '1',
+  HWH: '9',
+  PRYJ: '1',
+  CNB: '1',
+  BSB: '1',
+  MMCT: '1',
+  AGC: '1',
+  JHS: '1',
+  GWL: '1',
+  BPL: '1',
+  NGP: '1',
+  MAS: '1',
+  SBC: '1',
+  LJN: '2',
+  GZB: '1',
+  ALJN: '2',
+  FTP: '1',
+  MZP: '1',
+  DDU: '2',
+  GYA: '1',
+  DHN: '1',
+  ASN: '1',
+  BWN: '1',
+  ST: '1',
+  BRC: '1',
+  RTM: '1',
+  KOTA: '1',
+  MTJ: '1',
+  FZR: '1',
+  BTI: '2',
+  BSL: '6',
+  CSMT: '7',
+  JAT: '1',
+  LDH: '1',
+  PUNE: '1',
+  LTT: '1',
+  SMVB: '1',
+  DNR: '1',
+  PNBE: '1',
+  CDG: '1',
+  KLK: '1',
+  FDB: '1',
+  KTE: '1',
+  JBP: '1',
+  DHO: '1',
+  MRA: '1',
+  DBA: '1',
+  RKMP: '1',
+  SFG: '1',
+  MTC: '1',
+  ALD: '1',
+  MGS: '2',
+  GMO: '1',
+  KODR: '1',
+  BIR: '1',
+  VID: '1',
+  ETW: '1',
+  GHY: '1',
+  DBRG: '1',
+  PNP: '1',
+  KKDE: '1',
+  UMB: '1',
+  MMR: '1',
+  PCOI: '1',
+  STA: '1',
+  BZA: '1',
+  SDAH: '1',
+};
+
+export const TRAIN_SPECIFIC_PLATFORMS: Record<string, string> = {
+  '12418_NDLS': '14',
+  '12418_PRYJ': '1',
+  '12418_CNB': '3',
+  '12418_ALJN': '2',
+  '12418_FTP': '1',
+  '12418_GZB': '1',
+  '22436_NDLS': '16',
+  '22436_BSB': '1',
+  '22436_PRYJ': '6',
+  '22436_CNB': '1',
+  '12004_NDLS': '2',
+  '12004_LJN': '2',
+  '12004_CNB': '1',
+  '12004_ALJN': '2',
+  '12004_GZB': '1',
+  '12301_NDLS': '1',
+  '12301_HWH': '9',
+  '12301_PRYJ': '4',
+  '12301_CNB': '1',
+  '12302_NDLS': '9',
+  '12302_HWH': '9',
+  '12302_PRYJ': '1',
+  '12302_CNB': '1',
+  '12002_NDLS': '1',
+  '12002_RKMP': '1',
+  '12002_AGC': '1',
+  '12002_JHS': '1',
+  '12001_NDLS': '1',
+  '12001_BPL': '1',
+  '12001_AGC': '1',
+  '12001_JHS': '1',
+  '12951_MMCT': '1',
+  '12951_NDLS': '1',
+  '12952_MMCT': '1',
+  '12952_NDLS': '1',
+  '12138_FZR': '1',
+  '12138_BTI': '2',
+  '12138_NDLS': '4',
+  '12138_BSL': '6',
+  '12138_CSMT': '7',
+};
+
+export function getStationPlatform(trainId?: string, stationCode?: string, rawPlatform?: any): string | null {
+  if (rawPlatform !== undefined && rawPlatform !== null) {
+    const str = String(rawPlatform).trim();
+    if (str && !['null', 'undefined', 'none', '—', '-', 'nan'].includes(str.toLowerCase())) {
+      if (str.toUpperCase().startsWith('PF-')) return str.substring(3).trim();
+      if (str.toUpperCase().startsWith('PF')) return str.substring(2).trim();
+      if (str.toUpperCase().startsWith('PLATFORM')) return str.replace(/PLATFORM/i, '').trim();
+      return str;
+    }
+  }
+
+  const tid = (trainId || '').trim();
+  const stn = (stationCode || '').trim().toUpperCase();
+  if (tid && stn) {
+    const key = `${tid}_${stn}`;
+    if (TRAIN_SPECIFIC_PLATFORMS[key]) {
+      return TRAIN_SPECIFIC_PLATFORMS[key];
+    }
+  }
+
+  if (stn && KNOWN_STATION_PLATFORMS[stn]) {
+    return KNOWN_STATION_PLATFORMS[stn];
+  }
+
+  return null;
+}
+
+export function formatPlatformDisplay(platform?: string | null): string {
+  if (!platform) return 'Platform —';
+  const cleaned = getStationPlatform('', '', platform) || platform;
+  return `Platform ${cleaned}`;
+}
+
 // ── Train Details ──────────────────────────────────────────────────────────
 
 export async function fetchSupabaseTrainDetails(trainId: string, role?: string): Promise<any | null> {
@@ -494,16 +642,23 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
     const schedDestTime = lastStop?.scheduled_arrival || lastStop?.scheduled_departure || TRAIN_BASE_TIMETABLE[train.train_id]?.sched_dest || '18:30';
     const dynamicDestEta = addMinutesToClockTime(schedDestTime, currentDelay);
 
-    const currentIdx = schedule.findIndex((x: any) => x.station_name === currentStn);
+    const currentIdx = schedule.findIndex((x: any) => x.station_name === currentStn || x.station_code === currentStn);
     const dynamicStationEtas = schedule.map((s: any, idx: number) => {
-      const schedTime = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      const schedArr = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      const schedDep = s.scheduled_departure || s.scheduled_arrival || '12:10';
       const isCompleted = currentIdx >= 0 ? idx < currentIdx : false;
-      const isCurr = s.station_name === currentStn || (currentIdx === -1 && idx === 0);
+      const isCurr = s.station_name === currentStn || s.station_code === currentStn || (currentIdx === -1 && idx === 0);
+      const stopPlat = getStationPlatform(train.train_id, s.station_code, s.platform);
       return {
         station_code: s.station_code,
         station_name: s.station_name,
-        scheduled_arrival: schedTime,
-        predicted_arrival: isCompleted ? schedTime : addMinutesToClockTime(schedTime, currentDelay),
+        platform: stopPlat,
+        scheduled_arrival: schedArr,
+        scheduled_departure: schedDep,
+        predicted_arrival: isCompleted ? schedArr : addMinutesToClockTime(schedArr, currentDelay),
+        predicted_departure: isCompleted ? schedDep : addMinutesToClockTime(schedDep, currentDelay),
+        actual_arrival: isCompleted ? schedArr : null,
+        actual_departure: isCompleted ? schedDep : null,
         expected_delay_minutes: isCompleted ? 0 : currentDelay,
         predicted_dwell_minutes: s.halt_minutes || 2,
         is_completed: isCompleted,
@@ -511,6 +666,8 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
         confidence: 0.94,
       };
     });
+
+    const nextStopObj = dynamicStationEtas.find((s: any) => s.is_current) || dynamicStationEtas.find((s: any) => !s.is_completed) || dynamicStationEtas[0];
 
     const etaObj = {
       train_id: train.train_id,
@@ -520,8 +677,10 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
       current_delay_minutes: currentDelay,
       expected_destination_delay_minutes: currentDelay,
       confidence: 0.94,
-      next_station: nextStn,
-      next_station_eta: dynamicStationEtas.find((s: any) => s.is_current)?.predicted_arrival || addMinutesToClockTime('12:30', currentDelay),
+      next_station: nextStopObj?.station_name || nextStn,
+      next_station_code: nextStopObj?.station_code || '',
+      next_station_eta: nextStopObj?.predicted_arrival || addMinutesToClockTime('12:30', currentDelay),
+      next_station_platform: nextStopObj?.platform || null,
       station_etas: dynamicStationEtas,
       explanation_factors: [
         { factor: 'Signal Aspect', impact_minutes: 0, description: 'Green aspect cleared on main block section.' },
@@ -539,12 +698,16 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
         train_number: train.train_id,
       },
       state: safeState,
-      schedule: schedule.map((s: any, idx: number) => ({
-        ...s,
-        is_completed: currentIdx >= 0 ? idx < currentIdx : false,
-        is_current: s.station_name === currentStn || (currentIdx === -1 && idx === 0),
-        is_upcoming: currentIdx >= 0 ? idx > currentIdx : true,
-      })),
+      schedule: schedule.map((s: any, idx: number) => {
+        const stopPlat = getStationPlatform(train.train_id, s.station_code, s.platform);
+        return {
+          ...s,
+          platform: stopPlat,
+          is_completed: currentIdx >= 0 ? idx < currentIdx : false,
+          is_current: s.station_name === currentStn || s.station_code === currentStn || (currentIdx === -1 && idx === 0),
+          is_upcoming: currentIdx >= 0 ? idx > currentIdx : true,
+        };
+      }),
       eta: etaObj,
       prediction: predData || etaObj,
       weather: {
@@ -1332,7 +1495,8 @@ export async function fetchSupabaseStationTimetable(stationCode: string): Promis
           const st = statesMap.get(stop.train_id) || {};
           const delay = st.current_delay_minutes || 0;
           const status = st.status || (delay > 15 ? 'DELAYED' : 'ON_TIME');
-          const platform = `PF-${(parseInt(stop.train_id || '1') % 7) + 1}`;
+          const rawPlat = getStationPlatform(stop.train_id, code, stop.platform);
+          const platform = rawPlat ? `PF-${rawPlat}` : null;
 
           const arrSched = stop.scheduled_arrival || stop.scheduled_departure || '12:00';
           const depSched = stop.scheduled_departure || stop.scheduled_arrival || '12:10';

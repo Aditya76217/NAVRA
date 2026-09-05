@@ -57,6 +57,138 @@ ZONES_REGISTRY = {
     },
 }
 
+KNOWN_STATION_PLATFORMS: Dict[str, str] = {
+    "NDLS": "1",
+    "HWH": "9",
+    "PRYJ": "1",
+    "CNB": "1",
+    "BSB": "1",
+    "MMCT": "1",
+    "AGC": "1",
+    "JHS": "1",
+    "GWL": "1",
+    "BPL": "1",
+    "NGP": "1",
+    "MAS": "1",
+    "SBC": "1",
+    "LJN": "2",
+    "GZB": "1",
+    "ALJN": "2",
+    "FTP": "1",
+    "MZP": "1",
+    "DDU": "2",
+    "GYA": "1",
+    "DHN": "1",
+    "ASN": "1",
+    "BWN": "1",
+    "ST": "1",
+    "BRC": "1",
+    "RTM": "1",
+    "KOTA": "1",
+    "MTJ": "1",
+    "FZR": "1",
+    "BTI": "2",
+    "BSL": "6",
+    "CSMT": "7",
+    "JAT": "1",
+    "LDH": "1",
+    "PUNE": "1",
+    "LTT": "1",
+    "SMVB": "1",
+    "DNR": "1",
+    "PNBE": "1",
+    "CDG": "1",
+    "KLK": "1",
+    "FDB": "1",
+    "KTE": "1",
+    "JBP": "1",
+    "DHO": "1",
+    "MRA": "1",
+    "DBA": "1",
+    "RKMP": "1",
+    "SFG": "1",
+    "MTC": "1",
+    "ALD": "1",
+    "MGS": "2",
+    "GMO": "1",
+    "KODR": "1",
+    "BIR": "1",
+    "VID": "1",
+    "ETW": "1",
+    "GHY": "1",
+    "DBRG": "1",
+    "PNP": "1",
+    "KKDE": "1",
+    "UMB": "1",
+    "MMR": "1",
+    "PCOI": "1",
+    "STA": "1",
+    "BZA": "1",
+    "SDAH": "1",
+}
+
+TRAIN_SPECIFIC_PLATFORMS: Dict[str, str] = {
+    "12418_NDLS": "14",
+    "12418_PRYJ": "1",
+    "12418_CNB": "3",
+    "12418_ALJN": "2",
+    "12418_FTP": "1",
+    "12418_GZB": "1",
+    "22436_NDLS": "16",
+    "22436_BSB": "1",
+    "22436_PRYJ": "6",
+    "22436_CNB": "1",
+    "12004_NDLS": "2",
+    "12004_LJN": "2",
+    "12004_CNB": "1",
+    "12004_ALJN": "2",
+    "12004_GZB": "1",
+    "12301_NDLS": "1",
+    "12301_HWH": "9",
+    "12301_PRYJ": "4",
+    "12301_CNB": "1",
+    "12302_NDLS": "9",
+    "12302_HWH": "9",
+    "12302_PRYJ": "1",
+    "12302_CNB": "1",
+    "12002_NDLS": "1",
+    "12002_RKMP": "1",
+    "12002_AGC": "1",
+    "12002_JHS": "1",
+    "12001_NDLS": "1",
+    "12001_BPL": "1",
+    "12001_AGC": "1",
+    "12001_JHS": "1",
+    "12951_MMCT": "1",
+    "12951_NDLS": "1",
+    "12952_MMCT": "1",
+    "12952_NDLS": "1",
+    "12138_FZR": "1",
+    "12138_BTI": "2",
+    "12138_NDLS": "4",
+    "12138_BSL": "6",
+    "12138_CSMT": "7",
+}
+
+def get_station_platform(train_id: str, station_code: str, raw_platform: Optional[str] = None) -> Optional[str]:
+    """Dynamically resolve canonical platform assignment for a train stop without fake numbers."""
+    if raw_platform is not None and str(raw_platform).strip():
+        cleaned = str(raw_platform).strip()
+        if cleaned.lower() not in ["null", "undefined", "none", "—", "-", "nan"]:
+            if cleaned.upper().startswith("PF-"):
+                return cleaned[3:].strip()
+            if cleaned.upper().startswith("PF"):
+                return cleaned[2:].strip()
+            if cleaned.upper().startswith("PLATFORM"):
+                return cleaned.replace("PLATFORM", "").replace("Platform", "").strip()
+            return cleaned
+
+    key = f"{train_id}_{station_code.upper()}" if train_id and station_code else ""
+    if key in TRAIN_SPECIFIC_PLATFORMS:
+        return TRAIN_SPECIFIC_PLATFORMS[key]
+
+    return KNOWN_STATION_PLATFORMS.get(station_code.upper(), None) if station_code else None
+
 DIVISIONS_REGISTRY = {
     "pryj": {
         "id": "pryj",
@@ -655,6 +787,12 @@ class TrainService:
                 # Generate a basic 5-station route
                 sample_schedules[tid] = self._generate_basic_schedule(train)
 
+        # Enrich all stops with canonical platform assignment
+        for tid, sched in sample_schedules.items():
+            for s in sched:
+                if not s.get("platform"):
+                    s["platform"] = get_station_platform(tid, s.get("station_code", ""))
+
         for t in sample_trains:
             self._trains[t["train_id"]] = t
 
@@ -944,6 +1082,7 @@ class TrainService:
             schedule.append({
                 "station_code": code,
                 "station_name": name,
+                "platform": get_station_platform(str(train.get("train_id", "")), code),
                 "sequence_number": i + 1,
                 "scheduled_arrival": f"{arr_hour:02d}:{arr_min:02d}" if i > 0 else "00:00",
                 "scheduled_departure": f"{dep_hour:02d}:{dep_min:02d}",

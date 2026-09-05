@@ -396,8 +396,12 @@ export default function StationBoard() {
                           >
                             #{tItem.train_id}
                           </Link>
-                          <span className="font-mono font-extrabold text-xs text-slate-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
-                            {tItem.platform}
+                          <span className={`font-mono font-extrabold text-xs px-2 py-0.5 rounded border ${
+                            tItem.platform
+                              ? 'text-slate-900 bg-amber-100 border-amber-300'
+                              : 'text-slate-500 bg-slate-100 border-slate-200'
+                          }`}>
+                            {tItem.platform || '—'}
                           </span>
                         </div>
                         <h4 className="font-bold text-sm text-slate-900 mt-1">{tTrain(tItem.train_name)}</h4>
@@ -442,7 +446,7 @@ export default function StationBoard() {
                         scheduledTime={tItem.scheduled_time}
                         eta={dynamicEta}
                         delayMinutes={delayMins}
-                        platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
+                        platform={tItem.platform || ''}
                         type={isOrigin ? 'DEPARTURE' : 'ARRIVAL'}
                       />
                       <Link
@@ -511,8 +515,12 @@ export default function StationBoard() {
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-center">
-                          <span className="font-mono font-extrabold text-slate-900 bg-amber-100 px-2.5 py-0.5 rounded-lg border border-amber-300">
-                            {tItem.platform}
+                          <span className={`font-mono font-extrabold px-2.5 py-0.5 rounded-lg border inline-block ${
+                            tItem.platform
+                              ? 'text-slate-900 bg-amber-100 border-amber-300'
+                              : 'text-slate-500 bg-slate-100 border-slate-200'
+                          }`}>
+                            {tItem.platform || '—'}
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-center font-mono text-slate-500 text-xs">
@@ -545,7 +553,7 @@ export default function StationBoard() {
                             scheduledTime={tItem.scheduled_time}
                             eta={dynamicEta}
                             delayMinutes={delayMins}
-                            platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
+                            platform={tItem.platform || ''}
                             type={tab === 'DEPARTURES' && Boolean(
                               (tItem.source_station_code && tItem.source_station_code.toUpperCase() === stationCode.toUpperCase()) ||
                               (tItem.source_station && (
