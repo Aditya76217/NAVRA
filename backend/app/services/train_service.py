@@ -25,7 +25,7 @@ ZONES_REGISTRY = {
         "name": "Northern Railway",
         "code": "NR",
         "headquarters": "New Delhi",
-        "divisions": ["dli"],
+        "divisions": ["dli", "lko", "umb"],
     },
     "cr": {
         "id": "cr",
@@ -73,6 +73,22 @@ DIVISIONS_REGISTRY = {
         "name": "Delhi Division",
         "code": "DLI",
         "headquarters": "New Delhi",
+    },
+    "lko": {
+        "id": "lko",
+        "zone_id": "nr",
+        "zone_name": "Northern Railway",
+        "name": "Lucknow Division",
+        "code": "LKO",
+        "headquarters": "Lucknow",
+    },
+    "umb": {
+        "id": "umb",
+        "zone_id": "nr",
+        "zone_name": "Northern Railway",
+        "name": "Ambala Division",
+        "code": "UMB",
+        "headquarters": "Ambala",
     },
     "agc": {
         "id": "agc",
@@ -128,18 +144,32 @@ DIVISIONS_REGISTRY = {
 ZONE_CORRIDORS = {
     "ncr": [
         {
+            "corridor_id": "NCR-CDR",
+            "zone_id": "ncr",
+            "zone_name": "North Central Railway",
+            "division_id": "pryj",
+            "division_name": "Prayagraj Division",
+            "name": "NCR-CDR Delhi — Howrah Main Trunk Corridor",
+            "section": "New Delhi (NDLS) — Kanpur (CNB) — Prayagraj (PRYJ) — Pt. Deen Dayal Upadhyaya (DDU)",
+            "length_km": 792,
+            "congestion_level": "MODERATE",
+            "track_type": "Quadruple Automatic Signalled Electric Track (130-160 km/h)",
+            "speed_limit_kmph": 130,
+            "train_ids": ["12418", "22436", "12301", "12276", "14164", "12560"],
+        },
+        {
             "corridor_id": "NCR-COR-01",
             "zone_id": "ncr",
             "zone_name": "North Central Railway",
             "division_id": "pryj",
             "division_name": "Prayagraj Division",
-            "name": "NCR Ghaziabad — Kanpur — Prayagraj HDN Trunk",
+            "name": "NCR Ghaziabad — Kanpur — Prayagraj Main Trunk",
             "section": "Ghaziabad (GZB) — Aligarh (ALJN) — Kanpur (CNB) — Prayagraj (PRYJ)",
             "length_km": 634,
             "congestion_level": "MODERATE",
             "track_type": "Quadruple Electric Track (130-160 km/h)",
             "speed_limit_kmph": 130,
-            "train_ids": ["12418", "22436", "12301", "12276", "12560"],
+            "train_ids": ["12418", "22436", "12301", "12276", "14164", "12560"],
         },
         {
             "corridor_id": "NCR-COR-02",
@@ -147,13 +177,13 @@ ZONE_CORRIDORS = {
             "zone_name": "North Central Railway",
             "division_id": "agc",
             "division_name": "Agra Division",
-            "name": "NCR Agra — Dholpur — Morena — Gwalior Section",
-            "section": "Agra Cantt (AGC) — Dholpur (DHO) — Gwalior (GWL)",
-            "length_km": 119,
-            "congestion_level": "LOW",
-            "track_type": "Double Electric Trunk Line",
+            "name": "NCR Palwal — Mathura — Agra Cantt Trunk",
+            "section": "Palwal (PWL) — Mathura (MTJ) — Agra Cantt (AGC)",
+            "length_km": 198,
+            "congestion_level": "HIGH",
+            "track_type": "Triple/Quadruple Automatic Block (130-160 km/h)",
             "speed_limit_kmph": 120,
-            "train_ids": ["12050", "11808"],
+            "train_ids": ["12050", "12190", "11808", "12156", "12280"],
         },
         {
             "corridor_id": "NCR-COR-03",
@@ -167,7 +197,7 @@ ZONE_CORRIDORS = {
             "congestion_level": "LOW",
             "track_type": "Double High-Speed Electric Line",
             "speed_limit_kmph": 120,
-            "train_ids": ["12156", "12190"],
+            "train_ids": ["12628", "12616", "12724", "12138", "11078"],
         },
     ],
     "nr": [
@@ -367,31 +397,35 @@ class TrainService:
              "destination_station": "Banaras", "destination_station_code": "BSBS",
              "total_distance_km": 758, "zone": "NCR", "zone_id": "ncr", "division_id": "pryj"},
 
-            # ── Delhi Division (NR) ── (6 Trains)
+            # ── Delhi Division (NR) ──
             {"train_id": "12002", "train_number": "12002", "train_name": "Bhopal Shatabdi Express", "train_type": "Shatabdi",
              "source_station": "New Delhi", "source_station_code": "NDLS",
              "destination_station": "Rani Kamlapati", "destination_station_code": "RKMP",
              "total_distance_km": 707, "zone": "NR", "zone_id": "nr", "division_id": "dli"},
-            {"train_id": "12004", "train_number": "12004", "train_name": "Lucknow Shatabdi Express", "train_type": "Shatabdi",
-             "source_station": "New Delhi", "source_station_code": "NDLS",
-             "destination_station": "Lucknow Jn", "destination_station_code": "LJN",
-             "total_distance_km": 511, "zone": "NR", "zone_id": "nr", "division_id": "dli"},
             {"train_id": "12424", "train_number": "12424", "train_name": "Dibrugarh Rajdhani Express", "train_type": "Rajdhani",
              "source_station": "New Delhi", "source_station_code": "NDLS",
              "destination_station": "Dibrugarh", "destination_station_code": "DBRG",
              "total_distance_km": 2434, "zone": "NR", "zone_id": "nr", "division_id": "dli"},
-            {"train_id": "12011", "train_number": "12011", "train_name": "Kalka Shatabdi Express", "train_type": "Shatabdi",
+
+            # ── Lucknow Division (NR) ──
+            {"train_id": "12004", "train_number": "12004", "train_name": "Lucknow Shatabdi Express", "train_type": "Shatabdi",
              "source_station": "New Delhi", "source_station_code": "NDLS",
-             "destination_station": "Kalka", "destination_station_code": "KLK",
-             "total_distance_km": 303, "zone": "NR", "zone_id": "nr", "division_id": "dli"},
+             "destination_station": "Lucknow Jn", "destination_station_code": "LJN",
+             "total_distance_km": 511, "zone": "NR", "zone_id": "nr", "division_id": "lko"},
             {"train_id": "12433", "train_number": "12433", "train_name": "Chennai Rajdhani Express", "train_type": "Rajdhani",
              "source_station": "Hazrat Nizamuddin", "source_station_code": "NZM",
              "destination_station": "Chennai Central", "destination_station_code": "MAS",
-             "total_distance_km": 2175, "zone": "NR", "zone_id": "nr", "division_id": "dli"},
+             "total_distance_km": 2175, "zone": "NR", "zone_id": "nr", "division_id": "lko"},
+
+            # ── Ambala Division (NR) ──
+            {"train_id": "12011", "train_number": "12011", "train_name": "Kalka Shatabdi Express", "train_type": "Shatabdi",
+             "source_station": "New Delhi", "source_station_code": "NDLS",
+             "destination_station": "Kalka", "destination_station_code": "KLK",
+             "total_distance_km": 303, "zone": "NR", "zone_id": "nr", "division_id": "umb"},
             {"train_id": "12049", "train_number": "12049", "train_name": "Gatimaan Express", "train_type": "Gatimaan",
              "source_station": "Hazrat Nizamuddin", "source_station_code": "NZM",
              "destination_station": "Agra Cantt", "destination_station_code": "AGC",
-             "total_distance_km": 188, "zone": "NR", "zone_id": "nr", "division_id": "dli"},
+             "total_distance_km": 188, "zone": "NR", "zone_id": "nr", "division_id": "umb"},
 
             # ── Agra Division (NCR) ── (5 Trains, Locked)
             {"train_id": "12050", "train_number": "12050", "train_name": "Gatimaan Express (Return)", "train_type": "Gatimaan",
@@ -1046,8 +1080,8 @@ class TrainService:
                     "responsible_zone_id": t.get("zone_id", "ncr"),
                     "responsible_division_id": t.get("division_id", "pryj"),
                     "responsible_division": div_info.get("name", "Zonal Authority"),
-                    "responsible_corridor": corridor_info.get("name") if corridor_info else "High Density Network Trunk",
-                    "responsible_corridor_id": corridor_info.get("corridor_id") if corridor_info else "HDN-TRUNK",
+                    "responsible_corridor": corridor_info.get("name") if corridor_info else "NCR-CDR Delhi — Howrah Main Trunk Corridor",
+                    "responsible_corridor_id": corridor_info.get("corridor_id") if corridor_info else "NCR-CDR",
                 })
             elif origin_matches and dest_matches:
                 div_info = DIVISIONS_REGISTRY.get(t.get("division_id", ""), {})
@@ -1065,8 +1099,8 @@ class TrainService:
                     "responsible_zone_id": t.get("zone_id", "ncr"),
                     "responsible_division_id": t.get("division_id", "pryj"),
                     "responsible_division": div_info.get("name", "Zonal Authority"),
-                    "responsible_corridor": corridor_info.get("name") if corridor_info else "High Density Network Trunk",
-                    "responsible_corridor_id": corridor_info.get("corridor_id") if corridor_info else "HDN-TRUNK",
+                    "responsible_corridor": corridor_info.get("name") if corridor_info else "NCR-CDR Delhi — Howrah Main Trunk Corridor",
+                    "responsible_corridor_id": corridor_info.get("corridor_id") if corridor_info else "NCR-CDR",
                 })
 
         return results

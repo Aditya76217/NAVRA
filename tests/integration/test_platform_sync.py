@@ -24,7 +24,12 @@ def test_central_platform_synchronization():
     assert res_initial.status_code == 200
     initial_eta = res_initial.json()["destination_eta"]
 
-    # Step 2: Trigger condition change via Simulation Update
+    # Step 2: Trigger condition change via Simulation Update (Authenticated)
+    login_res = client.post("/api/auth/login", json={"username": "admin", "password": "Demo@123"})
+    assert login_res.status_code == 200
+    token = login_res.json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
     update_payload = {
         "speed": 45,
         "delay": 25,
@@ -33,7 +38,7 @@ def test_central_platform_synchronization():
         "congestion_level": "HIGH",
         "trains_ahead": 3,
     }
-    update_res = client.post(f"/api/simulation/update/{train_id}", json=update_payload)
+    update_res = client.post(f"/api/simulation/update/{train_id}", json=update_payload, headers=headers)
     assert update_res.status_code == 200
     updated_body = update_res.json()
     new_dest_eta = updated_body["new_destination_eta"]

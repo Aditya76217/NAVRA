@@ -1,19 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   Building2, Train, Clock, ArrowRight, ArrowDownLeft, ArrowUpRight,
   Search, Loader2, Volume2, RefreshCw, MapPin, X, ChevronDown
 } from 'lucide-react';
 import AnnouncementAudio from '../components/AnnouncementAudio';
 import { getStationTimetable, getStations } from '../services/api';
+import { addMinutesToClockTime } from '../services/supabaseDataService';
 import { formatDelay, formatTime12h } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function StationBoard() {
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const trainBasePath = location.pathname.startsWith('/operations') ? '/operations/train' : '/train';
   const { t, tTrain, tStation, tStatus } = useLanguage();
-  const [stationCode, setStationCode] = useState<string>('PRYJ');
+
+  const queryStation = (searchParams.get('station') || searchParams.get('code') || '').trim().toUpperCase();
+  const [stationCode, setStationCode] = useState<string>(queryStation || 'PRYJ');
+
+  useEffect(() => {
+    if (queryStation && queryStation !== stationCode) {
+      setStationCode(queryStation);
+    }
+  }, [queryStation]);
+
   const [timetable, setTimetable] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState<string>('');
@@ -359,6 +370,11 @@ export default function StationBoard() {
                 const delayMins = Math.round(tItem.delay_minutes || 0);
                 const isDelayed = delayMins > 0;
                 const isSevere = delayMins > 30;
+                const dynamicEta = isDelayed
+                  ? (!tItem.predicted_time || tItem.predicted_time === tItem.scheduled_time
+                      ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
+                      : tItem.predicted_time)
+                  : tItem.scheduled_time;
 
                 return (
                   <div
@@ -405,7 +421,7 @@ export default function StationBoard() {
                       </div>
                       <div className="text-right">
                         <span className="text-slate-500 block text-[10px] uppercase font-bold">{t('forecasted_eta')}</span>
-                        <span className="font-mono font-bold text-sm text-slate-900">{formatTime12h(tItem.predicted_time)}</span>
+                        <span className="font-mono font-bold text-sm text-slate-900">{formatTime12h(dynamicEta)}</span>
                       </div>
                     </div>
 
@@ -415,7 +431,7 @@ export default function StationBoard() {
                         trainName={tTrain(tItem.train_name)}
                         destination={tStation(tItem.destination_station)}
                         scheduledTime={tItem.scheduled_time}
-                        eta={tItem.predicted_time}
+                        eta={dynamicEta}
                         delayMinutes={delayMins}
                         platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
                         type={tab === 'DEPARTURES' ? 'DEPARTURE' : 'ARRIVAL'}
@@ -452,6 +468,11 @@ export default function StationBoard() {
                     const delayMins = Math.round(tItem.delay_minutes || 0);
                     const isDelayed = delayMins > 0;
                     const isSevere = delayMins > 30;
+                    const dynamicEta = isDelayed
+                      ? (!tItem.predicted_time || tItem.predicted_time === tItem.scheduled_time
+                          ? addMinutesToClockTime(tItem.scheduled_time, delayMins)
+                          : tItem.predicted_time)
+                      : tItem.scheduled_time;
 
                     return (
                       <tr key={tItem.train_id} className="hover:bg-blue-50/50 transition-colors">
@@ -491,7 +512,7 @@ export default function StationBoard() {
                           {formatTime12h(tItem.scheduled_time)}
                         </td>
                         <td className="px-4 py-3.5 text-center font-mono font-bold text-slate-900 text-sm">
-                          {formatTime12h(tItem.predicted_time)}
+                          {formatTime12h(dynamicEta)}
                         </td>
                         <td className="px-4 py-3.5 text-center">
                           <span className={`font-mono font-bold ${
@@ -506,7 +527,7 @@ export default function StationBoard() {
                             trainName={tTrain(tItem.train_name)}
                             destination={tStation(tItem.destination_station)}
                             scheduledTime={tItem.scheduled_time}
-                            eta={tItem.predicted_time}
+                            eta={dynamicEta}
                             delayMinutes={delayMins}
                             platform={tItem.platform || `PF-${(parseInt(tItem.train_id || '1') % 7) + 1}`}
                             type={tab === 'DEPARTURES' ? 'DEPARTURE' : 'ARRIVAL'}

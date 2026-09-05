@@ -138,8 +138,29 @@ async def get_station_timetable(station_code: str):
                 if not dep_sched or dep_sched == "00:00":
                     dep_sched = stop.get("scheduled_arrival") or "00:00"
 
-                arr_pred = matching_eta.get("predicted_arrival") or arr_sched
-                dep_pred = matching_eta.get("predicted_departure") or matching_eta.get("predicted_arrival") or dep_sched
+                delay_mins = int(round(matching_eta.get("expected_delay_minutes", t.get("current_delay_minutes", 0)) or 0))
+
+                arr_pred = matching_eta.get("predicted_arrival")
+                dep_pred = matching_eta.get("predicted_departure") or matching_eta.get("predicted_arrival")
+
+                def _add_mins_clock(base: str, added: int) -> str:
+                    if not base:
+                        return "12:00"
+                    try:
+                        parts = base.strip().split(" ")[0].split(":")
+                        total = (int(parts[0]) * 60 + int(parts[1]) + added) % 1440
+                        return f"{total // 60:02d}:{total % 60:02d}"
+                    except Exception:
+                        return base
+
+                if delay_mins > 0:
+                    if not arr_pred or arr_pred == arr_sched:
+                        arr_pred = _add_mins_clock(arr_sched, delay_mins)
+                    if not dep_pred or dep_pred == dep_sched:
+                        dep_pred = _add_mins_clock(dep_sched, delay_mins)
+                else:
+                    arr_pred = arr_sched
+                    dep_pred = dep_sched
 
                 if not is_origin:
                     arrivals.append({
@@ -151,7 +172,7 @@ async def get_station_timetable(station_code: str):
                         "intermediate_summary": intermediate_display,
                         "scheduled_time": arr_sched,
                         "predicted_time": arr_pred,
-                        "delay_minutes": matching_eta.get("expected_delay_minutes", t.get("current_delay_minutes", 0)),
+                        "delay_minutes": delay_mins,
                         "platform": f"PF-{(int(t['train_id']) % 7) + 1}",
                         "status": t.get("status", "ON_TIME"),
                         "is_origin": False,
@@ -167,7 +188,7 @@ async def get_station_timetable(station_code: str):
                         "intermediate_summary": intermediate_display,
                         "scheduled_time": dep_sched,
                         "predicted_time": dep_pred,
-                        "delay_minutes": matching_eta.get("expected_delay_minutes", t.get("current_delay_minutes", 0)),
+                        "delay_minutes": delay_mins,
                         "platform": f"PF-{(int(t['train_id']) % 7) + 1}",
                         "status": t.get("status", "ON_TIME"),
                         "is_origin": is_origin,

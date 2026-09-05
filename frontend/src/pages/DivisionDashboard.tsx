@@ -227,7 +227,7 @@ export default function DivisionDashboard() {
           <span className="text-slate-700 font-bold">Indian Railways</span>
           <span>/</span>
           {role === 'ZONE_CONTROLLER' || role === 'ADMIN' ? (
-            <Link to={`/zone/${div?.zone_id || 'ncr'}`} className="text-blue-600 hover:underline font-semibold">
+            <Link to={`/operations/zone/${div?.zone_id || 'ncr'}`} className="text-blue-600 hover:underline font-semibold">
               {div?.zone_name} ({div?.zone_code})
             </Link>
           ) : (
@@ -246,6 +246,95 @@ export default function DivisionDashboard() {
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
             Division Authorized: {data?.authorized_user?.username || user?.name}
           </span>
+        </div>
+      </div>
+
+      {/* Zone & Division Switcher Bar */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        {/* Zone Selector */}
+        <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-100">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#1677FF]" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">
+              Railway Zone:
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {[
+              { id: 'ncr', name: 'NCR (North Central)', defaultDiv: 'pryj' },
+              { id: 'nr', name: 'NR (Northern)', defaultDiv: 'dli' },
+              { id: 'er', name: 'ER (Eastern)', defaultDiv: 'hwh' },
+              { id: 'cr', name: 'CR (Central)', defaultDiv: 'bb' },
+              { id: 'wr', name: 'WR (Western)', defaultDiv: 'bct' },
+            ].map((zItem) => {
+              const isActive = (div?.zone_id || 'ncr').toLowerCase() === zItem.id;
+              return (
+                <button
+                  key={zItem.id}
+                  type="button"
+                  onClick={() => navigate(`/operations/division/${zItem.defaultDiv}`)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    isActive
+                      ? 'bg-[#1677FF] text-white shadow-sm'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span>{zItem.name}</span>
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Division Selector for active zone */}
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-indigo-600" />
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">
+              {div?.zone_code || 'NCR'} Divisions:
+            </span>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {((div?.zone_id || 'ncr').toLowerCase() === 'nr'
+              ? [
+                  { id: 'dli', code: 'DLI', name: 'Delhi Division' },
+                  { id: 'lko', code: 'LKO', name: 'Lucknow Division' },
+                  { id: 'umb', code: 'UMB', name: 'Ambala Division' },
+                ]
+              : (div?.zone_id || 'ncr').toLowerCase() === 'er'
+              ? [{ id: 'hwh', code: 'HWH', name: 'Howrah Division' }]
+              : (div?.zone_id || 'ncr').toLowerCase() === 'cr'
+              ? [{ id: 'bb', code: 'BB', name: 'Mumbai Division' }]
+              : (div?.zone_id || 'ncr').toLowerCase() === 'wr'
+              ? [{ id: 'bct', code: 'BCT', name: 'Mumbai Central Division' }]
+              : [
+                  { id: 'pryj', code: 'PRYJ', name: 'Prayagraj Division' },
+                  { id: 'agc', code: 'AGC', name: 'Agra Division' },
+                  { id: 'jhs', code: 'JHS', name: 'Jhansi Division' },
+                ]
+            ).map((dItem) => {
+              const isCurrent = divisionId.toLowerCase() === dItem.id;
+              return (
+                <button
+                  key={dItem.id}
+                  type="button"
+                  onClick={() => navigate(`/operations/division/${dItem.id}`)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    isCurrent
+                      ? 'bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-300'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                  }`}
+                >
+                  <span className="font-mono text-[11px] bg-white/20 px-1 py-0.2 rounded font-black">
+                    {dItem.code}
+                  </span>
+                  <span>{dItem.name}</span>
+                  {isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -269,14 +358,14 @@ export default function DivisionDashboard() {
 
           <div className="flex items-center gap-2 flex-wrap">
             <Link
-              to="/corridor"
+              to={`/operations/corridor?zone=${div?.zone_id || 'ncr'}&division=${divisionId}`}
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
             >
               <Layers className="w-3.5 h-3.5 text-amber-300" />
               Corridor Flow
             </Link>
             <Link
-              to="/station-board"
+              to={`/operations/station-board?station=${div?.code || 'PRYJ'}`}
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
             >
               <Building2 className="w-3.5 h-3.5 text-cyan-300" />

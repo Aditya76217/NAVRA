@@ -33,6 +33,16 @@ function LegacyTrainRedirect() {
   return <Navigate to={`/train/${trainId}`} replace />;
 }
 
+function LegacyDivisionRedirect() {
+  const { divisionId } = useParams();
+  return <Navigate to={`/operations/division/${divisionId || 'pryj'}`} replace />;
+}
+
+function LegacyZoneRedirect() {
+  const { zoneId } = useParams();
+  return <Navigate to={`/operations/zone/${zoneId || 'ncr'}`} replace />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -71,12 +81,14 @@ export default function App() {
             <Route path="/dashboard" element={<Navigate to="/operations/dashboard" replace />} />
             <Route path="/corridors" element={<Navigate to="/operations/corridor" replace />} />
             <Route path="/corridor" element={<Navigate to="/operations/corridor" replace />} />
-            <Route path="/zones" element={<Navigate to="/operations" replace />} />
-            <Route path="/zone/*" element={<Navigate to="/operations" replace />} />
-            <Route path="/division/*" element={<Navigate to="/operations" replace />} />
+            <Route path="/zones" element={<Navigate to="/operations/zone/ncr" replace />} />
+            <Route path="/zone/:zoneId" element={<LegacyZoneRedirect />} />
+            <Route path="/zone" element={<Navigate to="/operations/zone/ncr" replace />} />
+            <Route path="/division/:divisionId" element={<LegacyDivisionRedirect />} />
+            <Route path="/division" element={<Navigate to="/operations/division/pryj" replace />} />
             <Route path="/incidents" element={<Navigate to="/operations/incidents" replace />} />
             <Route path="/predictions" element={<Navigate to="/operations/train/12418/predictions" replace />} />
-            <Route path="/station-board" element={<Navigate to="/stations" replace />} />
+            <Route path="/station-board" element={<Navigate to="/operations/station-board" replace />} />
             <Route path="/control-room" element={<Navigate to="/operations/control-room" replace />} />
             <Route path="/model-performance" element={<Navigate to="/operations/model-performance" replace />} />
 

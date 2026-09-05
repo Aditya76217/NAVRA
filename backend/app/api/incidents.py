@@ -21,7 +21,7 @@ ACTIVE_INCIDENTS: List[Dict[str, Any]] = [
         "timestamp": "2026-09-04T10:15:00Z",
         "type": "PERMANENT_SPEED_RESTRICTION",
         "severity": "MEDIUM",
-        "corridor_id": "HDN-1",
+        "corridor_id": "NCR-CDR",
         "station_code": "TDL",
         "section": "Tundla Jn - Kanpur Central",
         "title": "PSR 45 km/h over Up Main Line Point 104A",
@@ -36,7 +36,7 @@ ACTIVE_INCIDENTS: List[Dict[str, Any]] = [
         "timestamp": "2026-09-04T10:28:00Z",
         "type": "PLATFORM_REALLOCATION",
         "severity": "LOW",
-        "corridor_id": "HDN-1",
+        "corridor_id": "NCR-CDR",
         "station_code": "NDLS",
         "section": "New Delhi Passenger Yard",
         "title": "Platform 3 Re-allocation for 12951 Mumbai Rajdhani",
@@ -66,7 +66,7 @@ ACTIVE_INCIDENTS: List[Dict[str, Any]] = [
         "timestamp": "2026-09-04T10:42:00Z",
         "type": "HEADWAY_CONFLICT",
         "severity": "CRITICAL",
-        "corridor_id": "HDN-1",
+        "corridor_id": "NCR-CDR",
         "station_code": "CNB",
         "section": "Panki - Kanpur Central Approach",
         "title": "Headway spacing compressed < 3.2 km between 12002 and 12424",
@@ -93,7 +93,7 @@ VALID_SEVERITIES = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
 class CreateIncidentRequest(BaseModel):
     type: str = Field(..., max_length=50)
     severity: str = Field(..., max_length=20)
-    corridor_id: Optional[str] = Field("HDN-1", max_length=30)
+    corridor_id: Optional[str] = Field("NCR-CDR", max_length=30)
     station_code: Optional[str] = Field("NDLS", max_length=10)
     section: str = Field(..., min_length=2, max_length=120)
     title: str = Field(..., min_length=3, max_length=140)
@@ -159,7 +159,7 @@ async def create_incident(
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "type": inc_type,
         "severity": inc_severity,
-        "corridor_id": req.corridor_id.strip() if req.corridor_id else "HDN-1",
+        "corridor_id": req.corridor_id.strip() if req.corridor_id else "NCR-CDR",
         "station_code": req.station_code.strip().upper() if req.station_code else None,
         "section": req.section.strip(),
         "title": req.title.strip(),

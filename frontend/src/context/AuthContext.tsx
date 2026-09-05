@@ -113,13 +113,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (activeRole === 'ADMIN') return true;
     if (activeRole === 'ZONE_CONTROLLER') {
       // NCR zone controller can view pryj, agc, jhs
-      if (user?.zone_id === 'ncr' && ['pryj', 'agc', 'jhs'].includes(did)) return true;
-      if (user?.zone_id === 'nr' && ['dli'].includes(did)) return true;
+      if (user?.zone_id?.toLowerCase() === 'ncr' && ['pryj', 'agc', 'jhs'].includes(did)) return true;
+      if (user?.zone_id?.toLowerCase() === 'nr' && ['dli', 'lko', 'umb'].includes(did)) return true;
+      const allowed = user?.authorized_divisions || [];
+      if (allowed.map((d: string) => d.toLowerCase()).includes(did)) return true;
       return false;
     }
     if (activeRole === 'DIVISION_CONTROLLER') {
       const allowed = user?.authorized_divisions || (user?.division_id ? [user.division_id] : []);
-      return allowed.map((d) => d.toLowerCase()).includes(did);
+      if (allowed.map((d) => d.toLowerCase()).includes(did)) return true;
+      // Allow controllers to inspect peer divisions in their zone
+      if (user?.zone_id?.toLowerCase() === 'ncr' && ['pryj', 'agc', 'jhs'].includes(did)) return true;
+      if (user?.zone_id?.toLowerCase() === 'nr' && ['dli', 'lko', 'umb'].includes(did)) return true;
+      return false;
     }
     return false;
   };
@@ -165,6 +171,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       is_locked: false,
     },
     {
+      username: 'agra.division',
+      email: 'agra.division@railpulse.in',
+      name: 'Agra Division Controller',
+      role: 'DIVISION_CONTROLLER',
+      zone_id: 'ncr',
+      zone_name: 'North Central Railway',
+      division_id: 'agc',
+      division_name: 'Agra Division',
+      authorized_divisions: ['agc'],
+      station_code: 'AGC',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+      description: 'Agra Division (NCR) Controller: manages AGC corridor & Taj Express/Gatimaan routes (5 trains).',
+      is_locked: false,
+    },
+    {
+      username: 'jhansi.division',
+      email: 'jhansi.division@railpulse.in',
+      name: 'Jhansi (VGLJ) Division Controller',
+      role: 'DIVISION_CONTROLLER',
+      zone_id: 'ncr',
+      zone_name: 'North Central Railway',
+      division_id: 'jhs',
+      division_name: 'Jhansi Division',
+      authorized_divisions: ['jhs'],
+      station_code: 'VGLJ',
+      avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100&auto=format&fit=crop&q=80',
+      description: 'Jhansi Division (NCR) Controller: manages VGLJ junction & Karnataka/GT express trunk lines (5 trains).',
+      is_locked: false,
+    },
+    {
       username: 'delhi.division',
       email: 'delhi.division@railpulse.in',
       name: 'Delhi Division Controller',
@@ -176,7 +212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       authorized_divisions: ['dli'],
       station_code: 'NDLS',
       avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&auto=format&fit=crop&q=80',
-      description: 'Delhi Division (NR) Controller: manages DLI / NDLS hub, 6 trains, platform sync & headway monitoring.',
+      description: 'Delhi Division (NR) Controller: manages DLI / NDLS hub, platform sync & headway monitoring.',
       is_locked: false,
     },
     {
@@ -198,9 +234,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       role: 'ZONE_CONTROLLER',
       zone_id: 'nr',
       zone_name: 'Northern Railway',
-      authorized_divisions: ['dli'],
+      authorized_divisions: ['dli', 'lko', 'umb'],
       avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80',
-      description: 'Northern Railway (NR HQ: New Delhi) Controller: oversees Delhi division operations.',
+      description: 'Northern Railway (NR HQ: New Delhi) Controller: oversees Delhi, Lucknow, and Ambala divisions.',
       is_locked: false,
     },
     {

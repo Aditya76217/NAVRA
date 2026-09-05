@@ -19,6 +19,7 @@ export interface TrainListItem {
   heading_cardinal?: string;
   current_location?: string;
   previous_location?: string;
+  is_at_station?: boolean;
   distance_to_next_km?: number;
   intermediate_stations?: string[];
   intermediate_station_names?: string;

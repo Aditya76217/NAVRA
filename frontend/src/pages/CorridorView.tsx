@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Layers, ArrowRight, Train, AlertTriangle, ShieldCheck, Activity,
   RefreshCw, Loader2, Gauge, Zap, Landmark, Building2, ChevronRight, Lock
@@ -37,13 +37,21 @@ const AVAILABLE_ZONES = [
 export default function CorridorView() {
   const { user, role } = useAuth();
   const { t, tTrain, tStation, tStatus } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const urlZone = searchParams.get('zone');
+  const urlDivision = searchParams.get('division');
+  const urlCorridor = searchParams.get('corridor');
 
   // Zone Controller must be strictly bound to their assigned zone
   const isZoneController = role === 'ZONE_CONTROLLER';
   const isDivisionController = role === 'DIVISION_CONTROLLER';
   const isAdmin = role === 'ADMIN';
 
-  const defaultZoneId = user?.zone_id?.toLowerCase() || 'ncr';
+  const defaultZoneId = (isAdmin && urlZone)
+    ? urlZone.toLowerCase()
+    : (user?.zone_id?.toLowerCase() || (urlZone ? urlZone.toLowerCase() : 'ncr'));
+
   const [selectedZone, setSelectedZone] = useState<string>(defaultZoneId);
   const [corridors, setCorridors] = useState<CorridorItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,19 +62,40 @@ export default function CorridorView() {
   useEffect(() => {
     if (isZoneController || isDivisionController) {
       setSelectedZone(user?.zone_id?.toLowerCase() || 'ncr');
+    } else if (urlZone && isAdmin) {
+      setSelectedZone(urlZone.toLowerCase());
     }
-  }, [user, isZoneController, isDivisionController]);
+  }, [user, isZoneController, isDivisionController, urlZone, isAdmin]);
 
   const fetchCorridorsForZone = async (zoneId: string) => {
     setLoading(true);
     setError(null);
     try {
       const data = await getCorridors(zoneId);
-      const list: CorridorItem[] = data.corridors || [];
+      const rawList: CorridorItem[] = data.corridors || [];
+      // Normalize any residual HDN references to NCR-CDR
+      const list = rawList.map((c) => {
+        if (c.corridor_id === 'HDN-1') {
+          return {
+            ...c,
+            corridor_id: 'NCR-CDR',
+            name: c.name.replace(/HDN-1/g, 'NCR-CDR'),
+          };
+        }
+        return c;
+      });
       setCorridors(list);
+
       if (list.length > 0) {
-        // If current selected corridor is not in the new list, select the first
         setSelectedCorridor((prev) => {
+          if (urlCorridor) {
+            const matchCorr = list.find((c) => c.corridor_id.toLowerCase() === urlCorridor.toLowerCase());
+            if (matchCorr) return matchCorr.corridor_id;
+          }
+          if (urlDivision) {
+            const matchDiv = list.find((c) => c.division_id?.toLowerCase() === urlDivision.toLowerCase());
+            if (matchDiv) return matchDiv.corridor_id;
+          }
           const exists = list.some((c) => c.corridor_id === prev);
           return exists ? prev : list[0].corridor_id;
         });
@@ -86,7 +115,7 @@ export default function CorridorView() {
     fetchCorridorsForZone(selectedZone);
     const interval = setInterval(() => fetchCorridorsForZone(selectedZone), 20000);
     return () => clearInterval(interval);
-  }, [selectedZone]);
+  }, [selectedZone, urlDivision, urlCorridor]);
 
   const activeZoneMeta = AVAILABLE_ZONES.find((z) => z.id === selectedZone) || {
     id: selectedZone,
@@ -119,12 +148,12 @@ export default function CorridorView() {
               </>
             )}
             <ChevronRight className="w-3 h-3 text-blue-400" />
-            <span className="text-emerald-300 font-bold">HDN {t('nav_corridor_monitor', 'Corridors')}</span>
+            <span className="text-emerald-300 font-bold">NCR-CDR / {t('nav_corridor_monitor', 'Corridors')}</span>
           </div>
 
           <h1 className="font-display font-bold text-xl md:text-2xl text-white flex items-center gap-2.5">
             <Layers className="w-6 h-6 text-blue-400" />
-            {t('hdn_corridor_title', 'High Density Network (HDN) Corridor Monitor')}
+            {t('hdn_corridor_title', 'NCR-CDR Trunk & Zonal Corridor Monitor')}
           </h1>
           <p className="text-xs text-blue-200/80 mt-0.5">
             {t('hdn_corridor_desc', 'Operating authority partitioned strictly by Railway Zone and Section Divisions')}
@@ -138,7 +167,11 @@ export default function CorridorView() {
               <Building2 className="w-4 h-4 text-blue-300" />
               <select
                 value={selectedZone}
-                onChange={(e) => setSelectedZone(e.target.value)}
+                onChange={(e) => {
+                  const newZ = e.target.value;
+                  setSelectedZone(newZ);
+                  setSearchParams({ zone: newZ });
+                }}
                 className="bg-slate-900 text-white text-xs font-bold font-mono py-1.5 px-3 rounded-lg border border-blue-500/50 focus:outline-none focus:ring-1 focus:ring-blue-400"
               >
                 {AVAILABLE_ZONES.map((z) => (

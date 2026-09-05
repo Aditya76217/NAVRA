@@ -6,7 +6,7 @@ from app.services.eta_service import eta_service
 
 def test_signal_aspect_changes_impact_prediction():
     """Verify that changing simulated signal conditions immediately updates ETA."""
-    train_id = "12001"
+    train_id = "12418"
     
     # Ensure initialized
     if not eta_service.is_initialized:

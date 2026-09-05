@@ -214,7 +214,7 @@ export default function ZoneDashboard() {
               </span>
               <div className="flex items-center gap-2">
                 <Link
-                  to="/zone/ncr"
+                  to="/operations/zone/ncr"
                   className={`text-xs px-2.5 py-1 rounded-lg border font-mono font-bold ${
                     zoneId === 'ncr' ? 'bg-[#1677FF] text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-blue-50'
                   }`}
@@ -222,7 +222,7 @@ export default function ZoneDashboard() {
                   NCR (North Central)
                 </Link>
                 <Link
-                  to="/zone/nr"
+                  to="/operations/zone/nr"
                   className={`text-xs px-2.5 py-1 rounded-lg border font-mono font-bold ${
                     zoneId === 'nr' ? 'bg-[#1677FF] text-white border-blue-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-blue-50'
                   }`}
@@ -262,6 +262,42 @@ export default function ZoneDashboard() {
         </div>
       </div>
 
+      {/* Zone Switcher Bar */}
+      <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-[#1677FF]" />
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">
+            {role === 'ADMIN' ? 'Select Railway Zone (Admin Global Oversight):' : 'Railway Zones:'}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {[
+            { id: 'ncr', name: 'NCR (North Central)', hq: 'Prayagraj' },
+            { id: 'nr', name: 'NR (Northern)', hq: 'New Delhi' },
+            { id: 'er', name: 'ER (Eastern)', hq: 'Kolkata' },
+            { id: 'cr', name: 'CR (Central)', hq: 'Mumbai' },
+            { id: 'wr', name: 'WR (Western)', hq: 'Mumbai' },
+          ].map((zItem) => {
+            const isActive = zoneId.toLowerCase() === zItem.id;
+            return (
+              <button
+                key={zItem.id}
+                type="button"
+                onClick={() => navigate(`/operations/zone/${zItem.id}`)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  isActive
+                    ? 'bg-[#1677FF] text-white shadow-sm'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                <span>{zItem.name}</span>
+                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Main Zone Header Card */}
       <div className="bg-gradient-to-r from-[#1677FF] via-[#0958D9] to-[#003EB3] text-white rounded-2xl p-6 shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -282,14 +318,14 @@ export default function ZoneDashboard() {
 
           <div className="flex items-center gap-2 flex-wrap">
             <Link
-              to="/corridor"
+              to={`/operations/corridor?zone=${zoneId}`}
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
             >
               <Layers className="w-3.5 h-3.5 text-amber-300" />
               Zone Corridors
             </Link>
             <Link
-              to="/incidents"
+              to="/operations/incidents"
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-all flex items-center gap-1.5"
             >
               <ShieldAlert className="w-3.5 h-3.5 text-rose-300" />
@@ -362,7 +398,7 @@ export default function ZoneDashboard() {
 
                 <div className="mt-4 pt-3 border-t border-slate-100">
                   <Link
-                    to={`/division/${d.division_id}`}
+                    to={`/operations/division/${d.division_id}`}
                     className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
                       isAuthorized
                         ? 'bg-[#1677FF] hover:bg-blue-700 text-white shadow-xs'
