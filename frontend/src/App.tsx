@@ -1,0 +1,125 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
+
+// Layouts & Guards
+import PassengerLayout from './components/PassengerLayout';
+import OperationsLayout from './components/OperationsLayout';
+import OperationsRouteGuard from './components/OperationsRouteGuard';
+
+// Pages
+import LandingPage from './pages/LandingPage';
+import TrainSearch from './pages/TrainSearch';
+import PNREnquiry from './pages/PNREnquiry';
+import TrainDetails from './pages/TrainDetails';
+import StationBoard from './pages/StationBoard';
+import StationDisplay from './pages/StationDisplay';
+import PassengerAlerts from './pages/PassengerAlerts';
+
+import OperationsLogin from './pages/OperationsLogin';
+import Overview from './pages/Overview';
+import PredictionView from './pages/PredictionView';
+import ZoneDashboard from './pages/ZoneDashboard';
+import DivisionDashboard from './pages/DivisionDashboard';
+import CorridorView from './pages/CorridorView';
+import ControlRoom from './pages/ControlRoom';
+import IncidentLog from './pages/IncidentLog';
+import ModelPerformance from './pages/ModelPerformance';
+import AccessDenied from './pages/AccessDenied';
+
+function LegacyTrainRedirect() {
+  const { trainId } = useParams();
+  return <Navigate to={`/passenger/train/${trainId}`} replace />;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <LanguageProvider>
+        <AuthProvider>
+          <Routes>
+            {/* 1. Public Passenger Portal at Root "/" (Completely Public, Zero Login) */}
+            <Route path="/" element={<PassengerLayout />}>
+              <Route index element={<TrainSearch />} />
+              <Route path="search" element={<TrainSearch />} />
+              <Route path="pnr" element={<PNREnquiry />} />
+              <Route path="train/:trainId" element={<TrainDetails />} />
+              <Route path="stations" element={<StationBoard />} />
+              <Route path="station-display" element={<StationDisplay />} />
+              <Route path="alerts" element={<PassengerAlerts />} />
+            </Route>
+
+            {/* Seamless backward compatibility: redirect /passenger/* to root routes */}
+            <Route path="/passenger" element={<Navigate to="/" replace />} />
+            <Route path="/passenger/search" element={<Navigate to="/search" replace />} />
+            <Route path="/passenger/pnr" element={<Navigate to="/pnr" replace />} />
+            <Route path="/passenger/train/:trainId" element={<LegacyTrainRedirect />} />
+            <Route path="/passenger/stations" element={<Navigate to="/stations" replace />} />
+            <Route path="/passenger/station-display" element={<Navigate to="/station-display" replace />} />
+            <Route path="/passenger/alerts" element={<Navigate to="/alerts" replace />} />
+
+            {/* Portal Selector Gateway (Accessible if needed) */}
+            <Route path="/portal" element={<LandingPage />} />
+            <Route path="/gateway" element={<LandingPage />} />
+
+            {/* 2. Operations Login Page (First Screen for Operations) */}
+            <Route path="/operations/login" element={<OperationsLogin />} />
+            <Route path="/operations" element={<Navigate to="/operations/login" replace />} />
+            <Route path="/login" element={<Navigate to="/operations/login" replace />} />
+
+            {/* 3. Protected Operations Portal (Login First + Role-Based Access) */}
+            <Route
+              path="/operations"
+              element={
+                <OperationsRouteGuard>
+                  <OperationsLayout />
+                </OperationsRouteGuard>
+              }
+            >
+              <Route path="dashboard" element={<Overview />} />
+              <Route path="trains" element={<Overview />} />
+              <Route path="train/:trainId" element={<TrainDetails />} />
+              <Route path="train/:trainId/predictions" element={<PredictionView />} />
+              <Route
+                path="zone/:zoneId"
+                element={
+                  <OperationsRouteGuard checkZone>
+                    <ZoneDashboard />
+                  </OperationsRouteGuard>
+                }
+              />
+              <Route
+                path="division/:divisionId"
+                element={
+                  <OperationsRouteGuard checkDivision>
+                    <DivisionDashboard />
+                  </OperationsRouteGuard>
+                }
+              />
+              <Route path="station-board" element={<StationBoard />} />
+              <Route path="station-display" element={<StationDisplay />} />
+              <Route path="corridor" element={<CorridorView />} />
+              <Route path="control-room" element={<ControlRoom />} />
+              <Route path="incidents" element={<IncidentLog />} />
+              <Route path="model-performance" element={<ModelPerformance />} />
+              <Route path="access-denied" element={<AccessDenied />} />
+            </Route>
+
+            {/* Legacy URL redirects to enforce clean portal separation */}
+            <Route path="/station-board" element={<Navigate to="/stations" replace />} />
+            <Route path="/zone/*" element={<Navigate to="/operations/login" replace />} />
+            <Route path="/division/*" element={<Navigate to="/operations/login" replace />} />
+            <Route path="/corridor" element={<Navigate to="/operations/login" replace />} />
+            <Route path="/control-room" element={<Navigate to="/operations/login" replace />} />
+            <Route path="/incidents" element={<Navigate to="/operations/login" replace />} />
+            <Route path="/model-performance" element={<Navigate to="/operations/login" replace />} />
+
+            {/* Fallback */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AuthProvider>
+      </LanguageProvider>
+    </BrowserRouter>
+  );
+}

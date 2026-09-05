@@ -1,0 +1,185 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --color-brand-blue: #1677FF;
+  --color-brand-blue-hover: #0958D9;
+  --color-brand-blue-dark: #002766;
+  --color-railway-blue: #1677FF;
+  --color-railway-blue-hover: #0958D9;
+  --color-railway-blue-dark: #002766;
+}
+
+:root {
+  --bg-main: #f4f6f9;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --border-subtle: #e2e8f0;
+  --border-active: #93c5fd;
+  --railway-blue: #1677FF;
+  --railway-blue-light: #3b82f6;
+  --railway-blue-dark: #094bbb;
+}
+
+/* Explicit Brand Utilities for #1677FF */
+.bg-brand-blue, .bg-railway-blue {
+  background-color: #1677FF !important;
+}
+.text-brand-blue, .text-railway-blue {
+  color: #1677FF !important;
+}
+.border-brand-blue, .border-railway-blue {
+  border-color: #1677FF !important;
+}
+.shadow-brand-blue {
+  box-shadow: 0 4px 14px 0 rgba(22, 119, 255, 0.35) !important;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  background-color: #f4f6f9;
+  color: #0f172a;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.font-display {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Crisp Clean Panels */
+.glass-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease-in-out;
+}
+
+.glass-panel:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Status Badges - Clean Railway Contrast */
+.badge-neon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.badge-on-time {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.badge-delayed {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.badge-severe {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+/* Leaflet Map overrides for light theme & stacking context */
+.leaflet-container {
+  background: #e2e8f0 !important;
+  font-family: inherit;
+  border-radius: 12px;
+  z-index: 0 !important;
+  isolation: isolate;
+}
+
+.leaflet-pane {
+  z-index: 10 !important;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 20 !important;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+}
+
+.leaflet-popup-tip {
+  background: #ffffff !important;
+}
+
+/* Signal Aspect Simulation Post */
+.signal-housing {
+  background: #1e293b;
+  border: 2px solid #334155;
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.signal-lens {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.3s ease;
+  position: relative;
+}
+
+.signal-lens.active-green {
+  background: #10b981;
+  box-shadow: 0 0 12px #10b981;
+  border-color: #a7f3d0;
+}
+
+.signal-lens.active-yellow {
+  background: #f59e0b;
+  box-shadow: 0 0 12px #f59e0b;
+  border-color: #fde68a;
+}
+
+.signal-lens.active-red {
+  background: #ef4444;
+  box-shadow: 0 0 12px #ef4444;
+  border-color: #fca5a5;
+}
+
+/* Data badge */
+.data-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.data-badge.simulated {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
