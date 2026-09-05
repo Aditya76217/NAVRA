@@ -30,7 +30,7 @@ import AccessDenied from './pages/AccessDenied';
 
 function LegacyTrainRedirect() {
   const { trainId } = useParams();
-  return <Navigate to={`/passenger/train/${trainId}`} replace />;
+  return <Navigate to={`/train/${trainId}`} replace />;
 }
 
 export default function App() {
@@ -43,6 +43,8 @@ export default function App() {
             <Route path="/" element={<PassengerLayout />}>
               <Route index element={<TrainSearch />} />
               <Route path="search" element={<TrainSearch />} />
+              <Route path="train-search" element={<TrainSearch />} />
+              <Route path="trains" element={<TrainSearch />} />
               <Route path="pnr" element={<PNREnquiry />} />
               <Route path="train/:trainId" element={<TrainDetails />} />
               <Route path="stations" element={<StationBoard />} />
@@ -53,6 +55,8 @@ export default function App() {
             {/* Seamless backward compatibility: redirect /passenger/* to root routes */}
             <Route path="/passenger" element={<Navigate to="/" replace />} />
             <Route path="/passenger/search" element={<Navigate to="/search" replace />} />
+            <Route path="/passenger/train-search" element={<Navigate to="/train-search" replace />} />
+            <Route path="/passenger/trains" element={<Navigate to="/trains" replace />} />
             <Route path="/passenger/pnr" element={<Navigate to="/pnr" replace />} />
             <Route path="/passenger/train/:trainId" element={<LegacyTrainRedirect />} />
             <Route path="/passenger/stations" element={<Navigate to="/stations" replace />} />
@@ -62,6 +66,19 @@ export default function App() {
             {/* Portal Selector Gateway (Accessible if needed) */}
             <Route path="/portal" element={<LandingPage />} />
             <Route path="/gateway" element={<LandingPage />} />
+
+            {/* Direct convenience aliases for common operational routes */}
+            <Route path="/dashboard" element={<Navigate to="/operations/dashboard" replace />} />
+            <Route path="/corridors" element={<Navigate to="/operations/corridor" replace />} />
+            <Route path="/corridor" element={<Navigate to="/operations/corridor" replace />} />
+            <Route path="/zones" element={<Navigate to="/operations" replace />} />
+            <Route path="/zone/*" element={<Navigate to="/operations" replace />} />
+            <Route path="/division/*" element={<Navigate to="/operations" replace />} />
+            <Route path="/incidents" element={<Navigate to="/operations/incidents" replace />} />
+            <Route path="/predictions" element={<Navigate to="/operations/train/12418/predictions" replace />} />
+            <Route path="/station-board" element={<Navigate to="/stations" replace />} />
+            <Route path="/control-room" element={<Navigate to="/operations/control-room" replace />} />
+            <Route path="/model-performance" element={<Navigate to="/operations/model-performance" replace />} />
 
             {/* 2. Operations Login Page (First Screen for Operations) */}
             <Route path="/operations/login" element={<OperationsLogin />} />
@@ -105,15 +122,6 @@ export default function App() {
               <Route path="model-performance" element={<ModelPerformance />} />
               <Route path="access-denied" element={<AccessDenied />} />
             </Route>
-
-            {/* Legacy URL redirects to enforce clean portal separation */}
-            <Route path="/station-board" element={<Navigate to="/stations" replace />} />
-            <Route path="/zone/*" element={<Navigate to="/operations/login" replace />} />
-            <Route path="/division/*" element={<Navigate to="/operations/login" replace />} />
-            <Route path="/corridor" element={<Navigate to="/operations/login" replace />} />
-            <Route path="/control-room" element={<Navigate to="/operations/login" replace />} />
-            <Route path="/incidents" element={<Navigate to="/operations/login" replace />} />
-            <Route path="/model-performance" element={<Navigate to="/operations/login" replace />} />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />

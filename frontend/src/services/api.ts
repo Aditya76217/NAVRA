@@ -45,6 +45,10 @@ async function fetchJSON<T>(url: string): Promise<T> {
     err.data = errBody;
     throw err;
   }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Expected JSON response but received ${contentType}`);
+  }
   return response.json();
 }
 
@@ -70,6 +74,10 @@ async function postJSON<T>(url: string, data: any): Promise<T> {
     err.status = response.status;
     err.data = errBody;
     throw err;
+  }
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(`Expected JSON response but received ${contentType}`);
   }
   return response.json();
 }
