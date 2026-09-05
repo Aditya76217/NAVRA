@@ -40,7 +40,7 @@ class Settings(BaseSettings):
 
     # Security
     secret_key: str = "rp-dev-sec-7f9a2e8c1b3d4f5a6b7c8d9e0f1a2b3c"
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,https://navra-self.vercel.app"
     rate_limit_auth_per_minute: int = 15
     rate_limit_api_per_minute: int = 300
     token_expire_hours: int = 24

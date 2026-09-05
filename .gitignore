@@ -26,11 +26,17 @@ data/processed/
 *.json
 !.env.example
 !package.json
+!frontend/package.json
+!package-lock.json
+!frontend/package-lock.json
 !tsconfig.json
+!frontend/tsconfig.json
 !vite.config.ts
 !tailwind.config.js
 !postcss.config.js
 !app.json
+!vercel.json
+!frontend/vercel.json
 
 # Models
 models/*.joblib

@@ -57,6 +57,8 @@ export default function ShareDossier({
     const localizedNext = nextStation ? tStation(nextStation) : '';
     const formattedEta = formatTime12h(destinationEta);
 
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://navra-self.vercel.app';
+
     if (language === 'hi') {
       const statusText = currentDelay > 5 
         ? `विलंबित (${formatDelay(currentDelay, { prefixPlus: true })})` 
@@ -79,7 +81,7 @@ ${hasGps ? `जीपीएस निर्देशांक: ${latitude.toFixe
 समय मुहर: ${timestamp} IST
 
 🔗 लाइव ट्रैकिंग
-लाइव डैशबोर्ड: http://localhost:5173/train/${trainNumber}
+लाइव डैशबोर्ड: ${baseUrl}/train/${trainNumber}
 ${mapsLink ? `गूगल मैप्स: ${mapsLink}` : ''}
 ==================================================
 नावरा — इंटेलिजेंट नेविगेशन एंड कंट्रोल सिस्टम द्वारा सत्यापित`;
@@ -102,7 +104,7 @@ ${hasGps ? `GPS Coordinates: ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}�
 Fix Timestamp: ${timestamp} IST
 
 🔗 LIVE TRACKING
-Live Dashboard: http://localhost:5173/train/${trainNumber}
+Live Dashboard: ${baseUrl}/train/${trainNumber}
 ${mapsLink ? `Google Maps: ${mapsLink}` : ''}
 ==================================================
 Verified by NAVRA — Intelligent Navigation & Control System`;

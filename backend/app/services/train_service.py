@@ -1017,6 +1017,11 @@ class TrainService:
             origin_matches = matches_station(src_code, src_name, origin_code, origin_name)
             dest_matches = matches_station(dst_code, dst_name, dest_code, dest_name)
 
+            if src_match_idx == -1 and origin_matches and sched:
+                src_match_idx = 0
+            if dst_match_idx == -1 and dest_matches and sched:
+                dst_match_idx = len(sched) - 1
+
             corridor_info = self.get_corridor_for_train(t["train_id"], t.get("zone_id", "ncr"))
 
             if src_match_idx != -1 and dst_match_idx != -1 and src_match_idx < dst_match_idx:

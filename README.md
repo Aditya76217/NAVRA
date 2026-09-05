@@ -202,6 +202,8 @@ Rail/
 │   └── integration/
 ├── docker-compose.yml
 ├── .env.example
+├── vercel.json
+├── package.json
 └── README.md
 ```
 
@@ -213,7 +215,7 @@ Rail/
 ```bash
 docker-compose up --build
 ```
-- **Passenger Website:** http://localhost:5173
+- **Passenger Portal:** http://localhost:5173
 - **FastAPI Documentation (Swagger UI):** http://localhost:8000/docs
 - **Station Display:** http://localhost:5173/station-display
 - **Control Room:** http://localhost:5173/control-room
@@ -246,22 +248,123 @@ pytest -v
 
 ---
 
-## 10. KaggleHub Dataset Acquisition
+## 10. Production Deployment & Vercel Configuration
 
-To download the three datasets programmatically:
+### Live Frontend Deployment
+- **Production URL:** `https://navra-self.vercel.app`
+- **Framework:** Vite (React 18 + TypeScript)
+- **Deployment Platform:** Vercel
+
+### Vercel Project Settings
+NAVRA supports both root-level and nested repository configurations on Vercel:
+
+#### Configuration A: Root-Level Project (Default)
+When connecting the entire repository `Rail/`:
+- **Framework Preset:** Vite
+- **Root Directory:** `./` (or blank)
+- **Build Command:** `npm run build` (delegates to `cd frontend && npm install && npm run build`)
+- **Output Directory:** `frontend/dist`
+- **SPA Rewrites:** Defined in root `vercel.json` (`"source": "/(.*)", "destination": "/index.html"`)
+
+#### Configuration B: Frontend Subdirectory
+When setting the Root Directory on Vercel to `frontend`:
+- **Framework Preset:** Vite
+- **Root Directory:** `frontend`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **SPA Rewrites:** Defined in `frontend/vercel.json` (`"source": "/(.*)", "destination": "/index.html"`)
+
+### Backend Hosting (FastAPI)
+The backend is a high-performance Python FastAPI service. Recommended production platforms:
+- **Render / Railway / Fly.io / AWS ECS**
+- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 4`
+- **Allowed CORS Origins:** Automatically configured via `CORS_ORIGINS` to accept `https://navra-self.vercel.app`.
+
+---
+
+## 11. Environment Variables
+
+### Frontend (`frontend/.env` or Vercel Environment Settings)
 ```bash
-python -m ml.data_acquisition.kaggle_download
+# Backend API Base URL (leave empty or omit to query Supabase directly from browser)
+VITE_API_BASE_URL=https://navra-backend.onrender.com
+
+# Supabase Public Anonymous Configuration
+VITE_SUPABASE_URL=https://vhhclwnugvdcodfvptxc.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
-Auditing the datasets:
+
+### Backend (`backend/.env` or Server Environment Settings)
 ```bash
-python -m ml.data_acquisition.dataset_audit
+ENVIRONMENT=production
+DEBUG=false
+HOST=0.0.0.0
+PORT=8000
+SECRET_KEY=generate-a-secure-32-byte-secret-key-for-jwt
+
+# Supabase Connection
+SUPABASE_URL=https://vhhclwnugvdcodfvptxc.supabase.co
+SUPABASE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+DATABASE_URL=postgresql://postgres:[PASSWORD]@db.vhhclwnugvdcodfvptxc.supabase.co:5432/postgres
+
+# CORS Configuration
+CORS_ORIGINS=https://navra-self.vercel.app,http://localhost:5173,http://localhost:3000
+
+# OpenWeatherMap API (Optional)
+OPENWEATHER_API_KEY=your_openweathermap_api_key
+```
+
+> [!CAUTION]
+> Never commit `.env` files with secret keys or passwords to GitHub. The Supabase service-role key must ONLY be set in backend server environments.
+
+---
+
+## 12. Supabase Integration & Dual-Mode Fallback
+
+NAVRA integrates with Supabase PostgreSQL across 7 core operational tables:
+1. `trains` — Master train catalog with route info, source, and destination
+2. `train_states` — Live movement telemetry, speeds, signals, and current delays
+3. `stations` — Station coordinates, codes, zones, and divisions
+4. `schedules` — Scheduled arrival/departure timetable and intermediate halt stops
+5. `incidents` — Operational incidents, blockages, and engineering work
+6. `predictions` — Dynamic ML ETA forecasts and confidence scores
+7. `train_locations` — Geographic GPS coordinates and spatial telemetry
+
+### Dual-Mode Architecture
+- **Primary:** The frontend makes high-level REST requests to the FastAPI backend (`/api/trains`, `/api/train/{id}`, `/api/trains/search-between`, etc.).
+- **Fallback (Direct PostgreSQL / Supabase Client):** If the FastAPI backend is temporarily sleeping or deploying, the frontend's `supabaseDataService` directly queries the Supabase database using the public anonymous client with RLS. The passenger portal, train search, live map, and PNR enquiries remain 100% interactive without downtime.
+
+---
+
+## 13. Portal Architecture & Access Control
+
+- **Passenger Portal (`/`):** Publicly accessible. Provides train search, live running status, station PIDS display, journey ETA, delay predictions, and PNR verification.
+- **Operational Portal (`/operations/*`):** Requires authentication. Restricts access to Railway Zone and Division controllers based on role:
+  - `admin` — System-wide operations and global management
+  - `controller` — Corridor monitoring, signal aspect inspection, and what-if simulation
+  - `station_master` — Station platform control and local incident logging
+  - `driver` / `crew` — On-board telemetry and advisory view
+
+---
+
+## 14. Verification & Testing
+
+Run all unit, integration, and security checks locally:
+```bash
+# Backend test suite (Auth, RBAC, Rate-Limiting, Data validation)
+pytest tests/test_auth_and_incidents.py tests/test_security_hardening.py tests/backend/test_api.py -v
+
+# Frontend TypeScript compilation and production bundle build
+cd frontend
+npm run build
 ```
 
 ---
 
-## 11. SIH Problem Statement PS 26028 Compliance Summary
+## 15. SIH Problem Statement PS 26028 Compliance Summary
 
-- **Multi-Station ETA Prediction:** Tested & verified.
+- **Multi-Station ETA Prediction:** Tested & verified across multi-segment schedules.
 - **Dynamic Condition Updates:** Instant recalculation upon speed, signal, congestion, and weather changes.
 - **Confidence & Range Calculation:** Generated from data completeness and prediction variance.
 - **Factor Attribution:** Quantitative explanation of delay contributors.

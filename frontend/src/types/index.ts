@@ -50,6 +50,7 @@ export interface TrainListItem {
   route_departure_time?: string;
   route_arrival_time?: string;
   route_distance_km?: number;
+  total_distance_km?: number;
   running_days?: string;
   responsible_zone?: string;
   responsible_division?: string;
