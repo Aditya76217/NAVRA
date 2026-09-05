@@ -50,15 +50,15 @@ export default function RoleSwitcherModal({ isOpen, onClose }: RoleSwitcherModal
     await loginAs(account.username || account.email);
     onClose();
     if (account.role === 'DIVISION_CONTROLLER') {
-      navigate(`/division/${account.division_id || 'pryj'}`);
+      navigate(`/operations/division/${account.division_id || 'pryj'}`);
     } else if (account.role === 'ZONE_CONTROLLER') {
-      navigate(`/zone/${account.zone_id || 'ncr'}`);
+      navigate(`/operations/zone/${account.zone_id || 'ncr'}`);
     } else if (account.role === 'ADMIN') {
-      navigate('/zone/ncr');
+      navigate('/operations/dashboard');
     } else if (account.role === 'PASSENGER') {
       navigate('/');
     } else {
-      navigate('/');
+      navigate('/operations/dashboard');
     }
   };
 
@@ -93,7 +93,9 @@ export default function RoleSwitcherModal({ isOpen, onClose }: RoleSwitcherModal
 
         {/* Roles List */}
         <div className="p-5 overflow-y-auto max-h-[65vh] space-y-2.5">
-          {demoUsers.map((u) => {
+          {demoUsers
+            .filter((u) => u.role !== 'STATION_MASTER' && u.role !== 'DIVISION_STATION_MASTER')
+            .map((u) => {
             const isSelected = !!user && (
               (user.id && u.id && user.id === u.id) ||
               (user.username && u.username && user.username.toLowerCase() === u.username.toLowerCase()) ||

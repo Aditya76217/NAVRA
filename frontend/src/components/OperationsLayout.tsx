@@ -55,7 +55,6 @@ export default function OperationsLayout() {
           { path: `/operations/zone/${user?.zone_id || 'ncr'}`, label: 'Zone Control', icon: Monitor },
           { path: `/operations/division/${user?.authorized_divisions?.[0] || 'pryj'}`, label: 'Division Monitor', icon: Landmark },
           { path: '/operations/corridor', label: 'Corridor Monitor', icon: Layers },
-          { path: '/operations/incidents', label: 'Zonal Incidents', icon: ShieldAlert },
           { path: '/operations/dashboard', label: 'Fleet Overview', icon: LayoutDashboard },
         ];
       case 'DIVISION_CONTROLLER':
@@ -63,23 +62,8 @@ export default function OperationsLayout() {
           { path: `/operations/division/${user?.division_id || 'pryj'}`, label: 'Division Control', icon: Landmark },
           { path: '/operations/station-board', label: 'Station Board', icon: Building2 },
           { path: '/operations/corridor', label: 'Corridor Monitor', icon: Layers },
-          { path: '/operations/incidents', label: 'Division Incidents', icon: ShieldAlert },
         ];
-      case 'STATION_MASTER':
-        return [
-          { path: '/operations/station-board', label: 'Station Board & Timetable', icon: Building2 },
-          { path: '/operations/station-display', label: 'Yard PIDS Display', icon: Activity },
-          { path: '/operations/dashboard', label: 'All Trains Overview', icon: LayoutDashboard },
-          { path: '/operations/incidents', label: 'Local Station Alerts', icon: ShieldAlert },
-        ];
-      case 'DIVISION_STATION_MASTER':
-        return [
-          { path: '/operations/station-board', label: 'Division Terminal Board', icon: Building2 },
-          { path: '/operations/station-display', label: 'Yard PIDS Display', icon: Activity },
-          { path: '/operations/corridor', label: 'Divisional Flow', icon: Layers },
-          { path: '/operations/incidents', label: 'Alerts & PSR', icon: ShieldAlert },
-          { path: '/operations/dashboard', label: 'Fleet Overview', icon: LayoutDashboard },
-        ];
+
       case 'SECTION_CONTROLLER':
         return [
           { path: `/operations/zone/${user?.zone_id || 'ncr'}`, label: 'Zone Control', icon: Monitor },

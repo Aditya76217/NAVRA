@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   FileText, Search, Train, Calendar, MapPin, User, CheckCircle2,
   AlertCircle, Clock, ShieldCheck, ExternalLink, RefreshCw, Sparkles,
-  Info, ArrowRight, Award, AlertTriangle
+  Info, ArrowRight, Award
 } from 'lucide-react';
 import { getPNRStatus } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
@@ -218,48 +218,8 @@ export default function PNREnquiry() {
       {/* Result Display Voucher Card */}
       {pnrData && !loading && (
         <div className="space-y-4 animate-in fade-in-50 duration-200">
-          {(pnrData as any).status === 'GATEWAY_UNAVAILABLE' || !pnrData.train_name ? (
-            <div className="bg-white rounded-2xl border border-amber-200 p-8 shadow-sm space-y-4">
-              <div className="flex items-start gap-3.5">
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 shrink-0">
-                  <AlertTriangle className="w-6 h-6" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="font-display font-bold text-base text-slate-900">
-                    Live CRIS PRS Gateway Offline / Unconfigured
-                  </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {(pnrData as any).message ||
-                      `Live Indian Railways PRS server query for PNR ${searchedPnr} could not be resolved because live gateway credentials are not configured.`}
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
-                <span className="font-bold text-slate-700 block">
-                  To preview complete verified reservation vouchers, select an evaluation voucher:
-                </span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => handlePresetPnr('2345678901')}
-                    className="px-3 py-1.5 rounded-lg bg-[#1677FF] hover:bg-blue-700 text-white font-mono font-bold transition-colors shadow-xs"
-                  >
-                    Load Voucher 2345678901 (Duronto 3A CNF)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePresetPnr('1234567890')}
-                    className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 font-mono font-bold border border-blue-200 transition-colors"
-                  >
-                    Load Voucher 1234567890 (Rajdhani 3A CNF)
-                  </button>
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Main Voucher Card */
-            <div className="bg-white rounded-2xl border border-blue-100 overflow-hidden shadow-sm">
+          {/* Main Voucher Card */}
+          <div className="bg-white rounded-2xl border border-blue-100 overflow-hidden shadow-sm">
             {/* Voucher Header Banner */}
             <div className="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -385,9 +345,8 @@ export default function PNREnquiry() {
               </Link>
             </div>
           </div>
-        )}
-      </div>
-    )}
+        </div>
+      )}
 
       {/* Gateway Transparency Box */}
       <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-600 space-y-1.5">

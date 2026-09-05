@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Building2, Train, Clock, ArrowRight, ArrowDownLeft, ArrowUpRight,
-  Search, Loader2, Volume2, RefreshCw
+  Search, Loader2, Volume2, RefreshCw, MapPin, X, ChevronDown
 } from 'lucide-react';
 import AnnouncementAudio from '../components/AnnouncementAudio';
-import { getStationTimetable } from '../services/api';
+import { getStationTimetable, getStations } from '../services/api';
 import { formatDelay, formatTime12h } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -13,7 +13,7 @@ export default function StationBoard() {
   const location = useLocation();
   const trainBasePath = location.pathname.startsWith('/operations') ? '/operations/train' : '/train';
   const { t, tTrain, tStation, tStatus } = useLanguage();
-  const [stationCode, setStationCode] = useState<string>('NDLS');
+  const [stationCode, setStationCode] = useState<string>('PRYJ');
   const [timetable, setTimetable] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState<string>('');
@@ -21,14 +21,57 @@ export default function StationBoard() {
   const [now, setNow] = useState(new Date());
   const [countdown, setCountdown] = useState<number>(30);
 
-  const popularStations = [
+  // Junction / Station Autocomplete Search
+  const [junctionInput, setJunctionInput] = useState<string>('');
+  const [isSearchingJunction, setIsSearchingJunction] = useState<boolean>(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  const popularJunctions = [
+    { code: 'PRYJ', name: 'Prayagraj Jn' },
+    { code: 'CNB', name: 'Kanpur Central Jn' },
+    { code: 'DDU', name: 'Pt. DD Upadhyaya Jn' },
+    { code: 'BSB', name: 'Varanasi Jn' },
+    { code: 'MTJ', name: 'Mathura Jn' },
+    { code: 'GKP', name: 'Gorakhpur Jn' },
     { code: 'NDLS', name: 'New Delhi' },
     { code: 'HWH', name: 'Howrah Jn' },
-    { code: 'MMCT', name: 'Mumbai Central' },
-    { code: 'BPL', name: 'Bhopal Jn' },
     { code: 'AGC', name: 'Agra Cantt' },
-    { code: 'CNB', name: 'Kanpur Central' },
+    { code: 'BPL', name: 'Bhopal Jn' },
+    { code: 'MMCT', name: 'Mumbai Central' },
   ];
+
+  const [allStationsList, setAllStationsList] = useState<any[]>(popularJunctions);
+
+  useEffect(() => {
+    getStations()
+      .then((res) => {
+        if (res?.stations && res.stations.length > 0) {
+          // Merge with popular junctions ensuring uniqueness
+          const map = new Map<string, any>();
+          popularJunctions.forEach((j) => map.set(j.code.toUpperCase(), j));
+          res.stations.forEach((s: any) => {
+            const code = (s.station_code || s.code || '').toUpperCase();
+            const name = s.station_name || s.name || code;
+            if (code && !map.has(code)) {
+              map.set(code, { code, name });
+            }
+          });
+          setAllStationsList(Array.from(map.values()));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setIsSearchingJunction(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const fetchTimetable = async (code: string) => {
     setLoading(true);
@@ -78,6 +121,34 @@ export default function StationBoard() {
     );
   });
 
+  const matchingStations = junctionInput.trim()
+    ? allStationsList.filter((s) => {
+        const q = junctionInput.toLowerCase();
+        return (
+          s.code.toLowerCase().includes(q) ||
+          s.name.toLowerCase().includes(q)
+        );
+      }).slice(0, 10)
+    : [];
+
+  const handleSelectStation = (code: string) => {
+    const cleanedCode = code.trim().toUpperCase();
+    if (cleanedCode) {
+      setStationCode(cleanedCode);
+      setJunctionInput('');
+      setIsSearchingJunction(false);
+    }
+  };
+
+  const handleJunctionSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (matchingStations.length > 0) {
+      handleSelectStation(matchingStations[0].code);
+    } else if (junctionInput.trim()) {
+      handleSelectStation(junctionInput.trim());
+    }
+  };
+
   return (
     <div className="space-y-6 text-slate-900">
       {/* Header */}
@@ -114,22 +185,93 @@ export default function StationBoard() {
         </div>
       </div>
 
-      {/* Popular Station Quick Selectors */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {popularStations.map((s) => (
-          <button
-            key={s.code}
-            type="button"
-            onClick={() => setStationCode(s.code)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border shadow-xs ${
-              stationCode === s.code
-                ? 'bg-[#1677FF] text-white border-[#1677FF]'
-                : 'bg-white text-slate-700 border-blue-100 hover:border-blue-300 hover:bg-blue-50/50'
-            }`}
-          >
-            {tStation(s.name)} ({s.code})
-          </button>
-        ))}
+      {/* Junction & Station Search Card */}
+      <div className="bg-white p-4 rounded-2xl border border-blue-100 shadow-md shadow-blue-950/5 space-y-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+            <MapPin className="w-4 h-4 text-[#1677FF]" />
+            <span>Search Indian Railways Junction or Station:</span>
+          </div>
+
+          {/* Autocomplete Search Bar */}
+          <div ref={searchContainerRef} className="relative flex-1 max-w-md">
+            <form onSubmit={handleJunctionSubmit} className="relative flex items-center">
+              <Search className="w-4 h-4 absolute left-3 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search junction / station (e.g. Prayagraj Jn, PRYJ, Varanasi, CNB, DDU)..."
+                value={junctionInput}
+                onChange={(e) => {
+                  setJunctionInput(e.target.value);
+                  setIsSearchingJunction(true);
+                }}
+                onFocus={() => setIsSearchingJunction(true)}
+                className="w-full pl-9 pr-20 py-2 bg-slate-50 border border-blue-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/40 focus:border-[#1677FF]"
+              />
+              {junctionInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setJunctionInput('');
+                    setIsSearchingJunction(false);
+                  }}
+                  className="absolute right-12 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="submit"
+                className="absolute right-1.5 px-2.5 py-1 bg-[#1677FF] hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors shadow-2xs"
+              >
+                Go
+              </button>
+            </form>
+
+            {/* Suggestions Dropdown */}
+            {isSearchingJunction && matchingStations.length > 0 && (
+              <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-blue-100 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-slate-100 max-h-60 overflow-y-auto">
+                {matchingStations.map((s) => (
+                  <button
+                    key={s.code}
+                    type="button"
+                    onClick={() => handleSelectStation(s.code)}
+                    className="w-full text-left px-3.5 py-2 hover:bg-blue-50/70 flex items-center justify-between text-xs transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
+                      <span className="font-bold text-slate-800">{s.name}</span>
+                    </div>
+                    <span className="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200 text-[10px]">
+                      {s.code}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Popular Junction Quick Selectors */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 scrollbar-thin">
+          <span className="text-[11px] font-bold text-slate-400 shrink-0 mr-1 uppercase tracking-wider">
+            Major Junctions:
+          </span>
+          {popularJunctions.map((s) => (
+            <button
+              key={s.code}
+              type="button"
+              onClick={() => handleSelectStation(s.code)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap border shadow-2xs ${
+                stationCode === s.code
+                  ? 'bg-[#1677FF] text-white border-[#1677FF]'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/50'
+              }`}
+            >
+              {s.name} ({s.code})
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Main Board Container */}

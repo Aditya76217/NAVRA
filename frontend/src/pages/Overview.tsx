@@ -36,8 +36,40 @@ export default function Overview() {
         getTrains(search || undefined),
         getTrainsOverview(),
       ]);
-      setTrains(trainRes.trains || []);
-      setStats(statsRes);
+      const rawTrains: TrainListItem[] = trainRes.trains || [];
+      const userZone = (user?.zone_id || '').toLowerCase();
+      const isZonal = role === 'ZONE_CONTROLLER' && !!userZone;
+
+      if (isZonal) {
+        // Show ONLY zonal trains details, nothing extra
+        const zonalTrains = rawTrains.filter((t: any) => {
+          const tz = (t.zone_id || t.zone || t.responsible_zone || '').toLowerCase();
+          return tz === userZone || tz.includes(userZone);
+        });
+
+        // Compute tailored zonal fleet metrics
+        const total = zonalTrains.length;
+        const onTime = zonalTrains.filter((t) => t.status === 'ON_TIME').length;
+        const delayed = zonalTrains.filter((t) => t.status === 'DELAYED').length;
+        const severelyDelayed = zonalTrains.filter((t) => t.status === 'SEVERELY_DELAYED').length;
+        const pct = total > 0 ? Math.round((onTime / total) * 100) : 100;
+
+        setTrains(zonalTrains);
+        setStats({
+          total_active_trains: total,
+          on_time_trains: onTime,
+          delayed_trains: delayed,
+          severely_delayed_trains: severelyDelayed,
+          on_time_percentage: pct,
+          weather_service_status: statsRes?.weather_service_status || {},
+          simulation_mode: statsRes?.simulation_mode ?? true,
+          last_updated: new Date().toISOString(),
+        });
+      } else {
+        // ADMIN & Central Operations: Full system-wide visibility with all trains and details
+        setTrains(rawTrains);
+        setStats(statsRes);
+      }
       setLastRefreshed(new Date());
     } catch (e: any) {
       setError(e.message || 'Failed to connect to NAVRA API');
@@ -46,7 +78,7 @@ export default function Overview() {
     }
   };
 
-  // Instant Realtime updates for all trains when states change in Supabase
+  // Instant Realtime updates for trains when states change in Supabase
   useTrainStatesRealtime((payload) => {
     if (payload.new && payload.new.train_id) {
       const updatedState = payload.new;
@@ -79,9 +111,9 @@ export default function Overview() {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 30000); // reduced poll frequency since Realtime handles instant events
+    const interval = setInterval(fetchData, 30000);
     return () => clearInterval(interval);
-  }, [search]);
+  }, [search, role, user?.zone_id]);
 
   useEffect(() => {
     if (role !== 'PASSENGER' && statusFilter === 'WATCHLIST') {
@@ -201,7 +233,7 @@ export default function Overview() {
         <div className="flex items-center gap-2 w-full md:w-auto flex-wrap">
           {role === 'ZONE_CONTROLLER' && (
             <button
-              onClick={() => navigate(`/zone/${user?.zone_id || 'ncr'}`)}
+              onClick={() => navigate(`/operations/zone/${user?.zone_id || 'ncr'}`)}
               className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#1677FF] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
             >
               <Monitor className="w-4 h-4 text-amber-300" />
@@ -210,7 +242,7 @@ export default function Overview() {
           )}
           {role === 'DIVISION_CONTROLLER' && (
             <button
-              onClick={() => navigate(`/division/${user?.division_id || 'pryj'}`)}
+              onClick={() => navigate(`/operations/division/${user?.division_id || 'pryj'}`)}
               className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#1677FF] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
             >
               <Building2 className="w-4 h-4 text-amber-300" />
@@ -234,15 +266,6 @@ export default function Overview() {
                 PRYJ Division
               </button>
             </div>
-          )}
-          {(role === 'STATION_MASTER' || role === 'DIVISION_STATION_MASTER') && (
-            <button
-              onClick={() => navigate('/operations/station-board')}
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#1677FF] hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-            >
-              <Building2 className="w-4 h-4 text-amber-300" />
-              Open Station Board & Platforms
-            </button>
           )}
           {(role === 'SECTION_CONTROLLER' || role === 'ROUTE_SECTION_OPERATOR') && (
             <button

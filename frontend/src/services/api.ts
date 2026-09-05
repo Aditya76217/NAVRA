@@ -17,6 +17,8 @@ import {
   fetchSupabaseCorridors,
   fetchSupabasePNR,
   fetchSupabaseStationTimetable,
+  fetchSupabaseZone,
+  fetchSupabaseDivision,
 } from './supabaseDataService';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
@@ -204,7 +206,13 @@ export const getZones = async () => {
   }
 };
 
-export const getZone = (zoneId: string) => fetchJSON<any>(`/api/zone/${zoneId}`);
+export const getZone = async (zoneId: string) => {
+  try {
+    return await fetchJSON<any>(`/api/zone/${zoneId}`);
+  } catch {
+    return await fetchSupabaseZone(zoneId);
+  }
+};
 
 export const getDivisions = async (zoneId?: string) => {
   try {
@@ -222,7 +230,13 @@ export const getDivisions = async (zoneId?: string) => {
   }
 };
 
-export const getDivision = (divisionId: string) => fetchJSON<any>(`/api/division/${divisionId}`);
+export const getDivision = async (divisionId: string) => {
+  try {
+    return await fetchJSON<any>(`/api/division/${divisionId}`);
+  } catch {
+    return await fetchSupabaseDivision(divisionId);
+  }
+};
 
 // Incidents & Dispatch Alerts
 export const getIncidents = async (corridorId?: string, trainId?: string, status?: string) => {

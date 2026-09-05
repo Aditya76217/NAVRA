@@ -19,21 +19,24 @@ export default function OperationsLogin() {
   const location = useLocation();
 
   const redirectAfterLogin = (userRole: string, divId?: string, zoneId?: string) => {
+    // If Zonal Controller, directly reach Zone Control first
+    if (userRole === 'ZONE_CONTROLLER') {
+      navigate(`/operations/zone/${zoneId || 'ncr'}`);
+      return;
+    }
+
+    if (userRole === 'DIVISION_CONTROLLER') {
+      navigate(`/operations/division/${divId || 'pryj'}`);
+      return;
+    }
+
     const from = (location.state as any)?.from;
     if (from && from !== '/operations/login' && from.startsWith('/operations')) {
       navigate(from);
       return;
     }
 
-    if (userRole === 'DIVISION_CONTROLLER') {
-      navigate(`/operations/division/${divId || 'pryj'}`);
-    } else if (userRole === 'ZONE_CONTROLLER') {
-      navigate(`/operations/zone/${zoneId || 'ncr'}`);
-    } else if (userRole === 'STATION_MASTER' || userRole === 'DIVISION_STATION_MASTER') {
-      navigate('/operations/station-board');
-    } else {
-      navigate('/operations/dashboard');
-    }
+    navigate('/operations/dashboard');
   };
 
   const handleSelectAccount = async (account: any) => {
@@ -74,7 +77,7 @@ export default function OperationsLogin() {
   };
 
   const operationalAccounts = demoUsers.filter(
-    (u) => u.role !== 'PASSENGER'
+    (u) => u.role !== 'PASSENGER' && !u.role.includes('STATION_MASTER') && !u.username.includes('station')
   );
 
   return (
