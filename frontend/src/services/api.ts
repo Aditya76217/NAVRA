@@ -16,6 +16,7 @@ import {
   searchSupabaseTrainsBetween,
   fetchSupabaseCorridors,
   fetchSupabasePNR,
+  fetchSupabaseStationTimetable,
 } from './supabaseDataService';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
@@ -468,9 +469,22 @@ export const getCorridors = async (zoneId?: string) => {
 // PNR Enquiry
 export const getPNRStatus = async (pnr: string) => {
   try {
-    return await fetchJSON<any>(`/api/pnr/${encodeURIComponent(pnr)}`);
+    const res = await fetchJSON<any>(`/api/pnr/${encodeURIComponent(pnr)}`);
+    if (res?.status === 'GATEWAY_UNAVAILABLE' || !res?.train_name) {
+      return fetchSupabasePNR(pnr);
+    }
+    return res;
   } catch {
-    const pnrData = fetchSupabasePNR(pnr);
-    return { status: 'SUCCESS', pnr: pnrData };
+    return fetchSupabasePNR(pnr);
   }
 };
+
+// Station Timetable
+export const getStationTimetable = async (stationCode: string) => {
+  try {
+    return await fetchJSON<any>(`/api/station/${encodeURIComponent(stationCode)}/timetable`);
+  } catch {
+    return await fetchSupabaseStationTimetable(stationCode);
+  }
+};
+

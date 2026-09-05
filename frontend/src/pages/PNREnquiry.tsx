@@ -76,7 +76,8 @@ export default function PNREnquiry() {
 
     try {
       const data = await getPNRStatus(rawPnr);
-      setPnrData(data);
+      const voucher = (data as any)?.pnr || data;
+      setPnrData(voucher);
     } catch (err: any) {
       console.error('PNR lookup failed:', err);
       setError(

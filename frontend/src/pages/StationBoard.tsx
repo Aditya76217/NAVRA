@@ -5,6 +5,7 @@ import {
   Search, Loader2, Volume2, RefreshCw
 } from 'lucide-react';
 import AnnouncementAudio from '../components/AnnouncementAudio';
+import { getStationTimetable } from '../services/api';
 import { formatDelay, formatTime12h } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -32,20 +33,20 @@ export default function StationBoard() {
   const fetchTimetable = async (code: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/station/${encodeURIComponent(code)}/timetable`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setTimetable(data);
-      setCountdown(30);
+      const data = await getStationTimetable(code);
+      if (data) {
+        setTimetable(data);
+        setCountdown(30);
 
-      // If current tab has no trains but the other has trains, switch automatically
-      if (tab === 'ARRIVALS' && (!data.arrivals || data.arrivals.length === 0) && data.departures?.length > 0) {
-        setTab('DEPARTURES');
-      } else if (tab === 'DEPARTURES' && (!data.departures || data.departures.length === 0) && data.arrivals?.length > 0) {
-        setTab('ARRIVALS');
+        // If current tab has no trains but the other has trains, switch automatically
+        if (tab === 'ARRIVALS' && (!data.arrivals || data.arrivals.length === 0) && data.departures?.length > 0) {
+          setTab('DEPARTURES');
+        } else if (tab === 'DEPARTURES' && (!data.departures || data.departures.length === 0) && data.arrivals?.length > 0) {
+          setTab('ARRIVALS');
+        }
       }
     } catch (e) {
-      console.error(e);
+      console.error('Failed to fetch station timetable:', e);
     } finally {
       setLoading(false);
     }
