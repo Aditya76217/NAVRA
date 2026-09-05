@@ -71,6 +71,63 @@ export interface SupabaseTrainLocation {
   timestamp: string;
 }
 
+// ── Dynamic Timetable & ETA Computation Engine ─────────────────────────────
+
+export function addMinutesToClockTime(baseTime: string, addedMinutes: number): string {
+  if (!baseTime) return '18:30';
+  const clean = baseTime.trim().split(' ')[0];
+  const parts = clean.split(':');
+  if (parts.length < 2) return baseTime;
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (isNaN(h) || isNaN(m)) return baseTime;
+  const total = h * 60 + m + (addedMinutes || 0);
+  const norm = ((total % 1440) + 1440) % 1440;
+  const newH = Math.floor(norm / 60);
+  const newM = norm % 60;
+  return `${String(newH).padStart(2, '0')}:${String(newM).padStart(2, '0')}`;
+}
+
+const TRAIN_BASE_TIMETABLE: Record<string, { sched_dest: string; sched_next: string }> = {
+  '12418': { sched_dest: '07:00', sched_next: '01:45' }, // Prayagraj Express
+  '12417': { sched_dest: '07:00', sched_next: '01:30' },
+  '12951': { sched_dest: '08:35', sched_next: '02:15' }, // Mumbai Rajdhani
+  '12952': { sched_dest: '08:35', sched_next: '02:00' },
+  '12002': { sched_dest: '14:30', sched_next: '09:15' }, // Bhopal Shatabdi
+  '12004': { sched_dest: '12:40', sched_next: '08:50' }, // Lucknow Shatabdi
+  '22436': { sched_dest: '14:00', sched_next: '10:15' }, // Vande Bharat PRYJ
+  '22435': { sched_dest: '23:00', sched_next: '18:40' },
+  '12301': { sched_dest: '09:55', sched_next: '03:10' }, // Howrah Rajdhani
+  '12302': { sched_dest: '09:55', sched_next: '03:00' },
+  '12559': { sched_dest: '06:00', sched_next: '01:10' }, // Shiv Ganga
+  '12560': { sched_dest: '07:10', sched_next: '02:20' },
+  '12877': { sched_dest: '11:45', sched_next: '06:30' },
+  '12878': { sched_dest: '12:15', sched_next: '07:10' },
+};
+
+export function getDynamicTrainEtas(
+  trainId: string,
+  delay: number,
+  totalDistKm?: number
+): { destination_eta: string; next_station_eta: string } {
+  const known = TRAIN_BASE_TIMETABLE[trainId];
+  let baseDest = '18:30';
+  let baseNext = '12:30';
+  if (known) {
+    baseDest = known.sched_dest;
+    baseNext = known.sched_next;
+  } else if (totalDistKm) {
+    const hours = Math.max(2, Math.round(totalDistKm / 75));
+    const destHour = (6 + hours) % 24;
+    baseDest = `${String(destHour).padStart(2, '0')}:30`;
+    baseNext = `${String((6 + Math.floor(hours / 3)) % 24).padStart(2, '0')}:15`;
+  }
+  return {
+    destination_eta: addMinutesToClockTime(baseDest, delay),
+    next_station_eta: addMinutesToClockTime(baseNext, delay),
+  };
+}
+
 // ── Trains & States ─────────────────────────────────────────────────────────
 
 export async function fetchSupabaseTrains(): Promise<TrainListItem[] | null> {
@@ -100,6 +157,8 @@ export async function fetchSupabaseTrains(): Promise<TrainListItem[] | null> {
       if (delay > 30) status = 'SEVERELY_DELAYED';
       else if (delay > 5) status = 'DELAYED';
 
+      const etas = getDynamicTrainEtas(t.train_id, delay, t.total_distance_km);
+
       return {
         train_id: t.train_id,
         train_name: t.train_name,
@@ -117,8 +176,8 @@ export async function fetchSupabaseTrains(): Promise<TrainListItem[] | null> {
         longitude: st?.longitude,
         current_station: st?.current_station_name || t.source_station,
         next_station: st?.next_station_name || t.destination_station,
-        next_station_eta: '12:30',
-        destination_eta: '18:45',
+        next_station_eta: etas.next_station_eta,
+        destination_eta: etas.destination_eta,
         expected_destination_delay: delay,
         confidence: 0.94,
         data_source: st?.data_source || 'SIMULATED',
@@ -376,43 +435,55 @@ export async function fetchSupabaseTrainDetails(trainId: string, role?: string):
       status: state.is_at_station ? 'HALTED' : (currentDelay > 5 ? 'DELAYED' : 'ON_TIME'),
     };
 
+    const lastStop = schedule[schedule.length - 1];
+    const schedDestTime = lastStop?.scheduled_arrival || lastStop?.scheduled_departure || TRAIN_BASE_TIMETABLE[train.train_id]?.sched_dest || '18:30';
+    const dynamicDestEta = addMinutesToClockTime(schedDestTime, currentDelay);
+
+    const currentIdx = schedule.findIndex((x: any) => x.station_name === currentStn);
+    const dynamicStationEtas = schedule.map((s: any, idx: number) => {
+      const schedTime = s.scheduled_arrival || s.scheduled_departure || '12:00';
+      const isCompleted = currentIdx >= 0 ? idx < currentIdx : false;
+      const isCurr = s.station_name === currentStn || (currentIdx === -1 && idx === 0);
+      return {
+        station_code: s.station_code,
+        station_name: s.station_name,
+        scheduled_arrival: schedTime,
+        predicted_arrival: isCompleted ? schedTime : addMinutesToClockTime(schedTime, currentDelay),
+        expected_delay_minutes: isCompleted ? 0 : currentDelay,
+        predicted_dwell_minutes: s.halt_minutes || 2,
+        is_completed: isCompleted,
+        is_current: isCurr,
+        confidence: 0.94,
+      };
+    });
+
     return {
       info: {
         ...train,
         train_number: train.train_id,
       },
       state: safeState,
-      schedule: schedule.map((s: any) => ({
+      schedule: schedule.map((s: any, idx: number) => ({
         ...s,
-        is_completed: false,
-        is_current: s.station_name === currentStn,
-        is_upcoming: true,
+        is_completed: currentIdx >= 0 ? idx < currentIdx : false,
+        is_current: s.station_name === currentStn || (currentIdx === -1 && idx === 0),
+        is_upcoming: currentIdx >= 0 ? idx > currentIdx : true,
       })),
       prediction: predData || {
         train_id: train.train_id,
         current_delay_minutes: currentDelay,
         expected_destination_delay_minutes: currentDelay,
         confidence: 0.94,
-        next_station_eta: '12:45',
-        destination_eta: '18:30',
-        station_etas: schedule.map((s: any) => ({
-          station_code: s.station_code,
-          station_name: s.station_name,
-          scheduled_arrival: s.scheduled_arrival,
-          predicted_arrival: s.scheduled_arrival,
-          expected_delay_minutes: currentDelay,
-          predicted_dwell_minutes: s.halt_minutes || 2,
-          is_completed: false,
-          is_current: s.station_name === currentStn,
-          confidence: 0.94,
-        })),
+        next_station_eta: dynamicStationEtas.find((s: any) => s.is_current)?.predicted_arrival || addMinutesToClockTime('12:30', currentDelay),
+        destination_eta: dynamicDestEta,
+        station_etas: dynamicStationEtas,
         explanation_factors: [
           { factor: 'Signal Aspect', impact_minutes: 0, description: 'Green aspect cleared on main block section.' },
           { factor: 'Section Headway', impact_minutes: Math.min(currentDelay, 4), description: 'Following standard high-density headway spacing.' },
         ],
         eta_range: {
-          early: '18:15',
-          late: '18:45',
+          early: addMinutesToClockTime(dynamicDestEta, -15),
+          late: addMinutesToClockTime(dynamicDestEta, 15),
         },
       },
       weather: {
@@ -575,8 +646,8 @@ export async function searchSupabaseTrainsBetween(source: string, destination: s
           longitude: st?.longitude,
           current_station: st?.current_station_name || srcStop.station_name,
           next_station: st?.next_station_name || dstStop.station_name,
-          next_station_eta: '12:30',
-          destination_eta: '18:45',
+          next_station_eta: addMinutesToClockTime(srcStop.scheduled_departure || '12:30', delay),
+          destination_eta: addMinutesToClockTime(dstStop.scheduled_arrival || '18:45', delay),
           expected_destination_delay: delay,
           confidence: 0.94,
           data_source: st?.data_source || 'REALTIME_SUPABASE',
@@ -586,6 +657,7 @@ export async function searchSupabaseTrainsBetween(source: string, destination: s
           responsible_corridor: 'NCR Ghaziabad — Kanpur — Prayagraj HDN Trunk',
         });
       } else if (originMatches && destMatches) {
+        const destSched = sched[sched.length - 1]?.scheduled_arrival || '18:30';
         results.push({
           train_id: t.train_id,
           train_number: t.train_id,
@@ -600,7 +672,7 @@ export async function searchSupabaseTrainsBetween(source: string, destination: s
           matched_destination: t.destination_station,
           matched_destination_code: t.destination_station_code,
           route_departure_time: sched[0]?.scheduled_departure || '06:00',
-          route_arrival_time: sched[sched.length - 1]?.scheduled_arrival || '18:30',
+          route_arrival_time: destSched,
           route_distance_km: t.total_distance_km,
           total_distance_km: t.total_distance_km,
           current_speed: st?.current_speed ?? 85,
@@ -610,8 +682,8 @@ export async function searchSupabaseTrainsBetween(source: string, destination: s
           longitude: st?.longitude,
           current_station: st?.current_station_name || t.source_station,
           next_station: st?.next_station_name || t.destination_station,
-          next_station_eta: '12:30',
-          destination_eta: '18:45',
+          next_station_eta: addMinutesToClockTime(sched[0]?.scheduled_departure || '06:00', delay + 60),
+          destination_eta: addMinutesToClockTime(destSched, delay),
           expected_destination_delay: delay,
           confidence: 0.94,
           data_source: st?.data_source || 'REALTIME_SUPABASE',

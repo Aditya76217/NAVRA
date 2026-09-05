@@ -229,12 +229,12 @@ export default function TrainDetails() {
     destination_station: info?.destination_station,
   };
 
-  // 1. If in Passenger Portal or Passenger role, render PassengerTrainView
-  const isPassengerRoute = location.pathname.startsWith('/passenger');
-  if (isPassengerRoute || role === 'PASSENGER' || operatorPreviewPassenger) {
+  // 1. If in Passenger Portal (not /operations) or Passenger role, render PassengerTrainView
+  const isOperationsRoute = location.pathname.startsWith('/operations');
+  if (!isOperationsRoute || role === 'PASSENGER' || operatorPreviewPassenger) {
     return (
       <div className="space-y-4">
-        {!isPassengerRoute && role !== 'PASSENGER' && (
+        {isOperationsRoute && role !== 'PASSENGER' && operatorPreviewPassenger && (
           <div className="bg-amber-50 border border-amber-300 p-3.5 rounded-2xl flex items-center justify-between text-xs text-amber-950 font-bold shadow-xs">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
@@ -361,7 +361,7 @@ export default function TrainDetails() {
             <BarChart3 className="w-4 h-4 text-[#1677FF]" />
             {t('delay_analytics')}
           </Link>
-          {(role === 'SECTION_CONTROLLER' || role === 'STATION_MASTER' || role === 'ADMIN') && (
+          {(role === 'SECTION_CONTROLLER' || role === 'ADMIN') && (
             <button
               type="button"
               onClick={() => setSimOpen(!simOpen)}

@@ -338,153 +338,170 @@ export default function PassengerTrainView({
         </div>
       </div>
 
-      {/* 4. Journey Progress Timeline & Passenger Station Table */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Passenger Journey Timeline */}
-        <div className="bg-white rounded-2xl border border-blue-100 p-5 sm:p-6 shadow-xl shadow-blue-950/5">
-          <h3 className="font-display font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-[#1677FF]" /> {t('progress_timeline')}
-          </h3>
+      {/* 4. Station-by-Station Dynamic Schedule & Forecast Progression */}
+      <div className="bg-white rounded-2xl border border-blue-100 p-5 sm:p-6 shadow-xl shadow-blue-950/5 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-100/70 pb-4">
+          <div>
+            <h3 className="font-display font-bold text-base sm:text-lg text-slate-900 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-[#1677FF]" />
+              {t('dynamic_schedule_progression')}
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Live intermediate station progress, platform assignments, dynamic delay forecasts & timetable sync
+            </p>
+          </div>
+          <span className="text-xs font-mono font-bold text-blue-800 bg-blue-50 border border-blue-200 px-3 py-1 rounded-xl self-start sm:self-auto">
+            {stationEtas.filter((s: any) => s.is_completed).length} / {stationEtas.length} Halts Completed
+          </span>
+        </div>
 
-          <div className="space-y-0">
-            {stationEtas.map((s: any, idx: number) => {
-              const isCompleted = s.is_completed;
-              const isCurrent = s.is_current;
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Passenger Journey Timeline */}
+          <div>
+            <h4 className="font-display font-bold text-xs uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[#1677FF]" /> {t('progress_timeline')}
+            </h4>
 
-              return (
-                <div key={idx} className="flex items-start gap-3.5 relative">
-                  {idx < stationEtas.length - 1 && (
-                    <div
-                      className={`absolute left-[11px] top-6 w-0.5 h-full ${
-                        isCompleted ? 'bg-emerald-500' : isCurrent ? 'bg-[#1677FF]' : 'bg-slate-200'
-                      }`}
-                    />
-                  )}
+            <div className="space-y-0">
+              {stationEtas.map((s: any, idx: number) => {
+                const isCompleted = s.is_completed;
+                const isCurrent = s.is_current;
 
-                  <div className="relative z-10 mt-1 shrink-0">
-                    {isCompleted ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-600 bg-white rounded-full" />
-                    ) : isCurrent ? (
+                return (
+                  <div key={idx} className="flex items-start gap-3.5 relative">
+                    {idx < stationEtas.length - 1 && (
                       <div
-                        style={{ backgroundColor: '#1677FF' }}
-                        className="w-5 h-5 rounded-full border-2 border-white animate-pulse shadow-md"
+                        className={`absolute left-[11px] top-6 w-0.5 h-full ${
+                          isCompleted ? 'bg-emerald-500' : isCurrent ? 'bg-[#1677FF]' : 'bg-slate-200'
+                        }`}
                       />
-                    ) : (
-                      <Circle className="w-5 h-5 text-slate-300 bg-white" />
                     )}
-                  </div>
 
-                  <div
-                    className={`flex-1 pb-5 ${
-                      isCurrent
-                        ? 'bg-blue-50/70 -mx-2.5 px-3 py-2.5 rounded-xl border border-blue-200'
-                        : ''
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-slate-900">
-                            {tStation(s.station_name)}
-                          </span>
-                          <span className="font-mono text-[11px] text-blue-700 bg-blue-100 px-1.5 py-0.2 rounded font-bold">
-                            {s.station_code}
-                          </span>
-                          {isCurrent && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1677FF] text-white">
-                              {t('next_stop')}
+                    <div className="relative z-10 mt-1 shrink-0">
+                      {isCompleted ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 bg-white rounded-full" />
+                      ) : isCurrent ? (
+                        <div
+                          style={{ backgroundColor: '#1677FF' }}
+                          className="w-5 h-5 rounded-full border-2 border-white animate-pulse shadow-md"
+                        />
+                      ) : (
+                        <Circle className="w-5 h-5 text-slate-300 bg-white" />
+                      )}
+                    </div>
+
+                    <div
+                      className={`flex-1 pb-5 ${
+                        isCurrent
+                          ? 'bg-blue-50/70 -mx-2.5 px-3 py-2.5 rounded-xl border border-blue-200'
+                          : ''
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-sm text-slate-900">
+                              {tStation(s.station_name)}
+                            </span>
+                            <span className="font-mono text-[11px] text-blue-700 bg-blue-100 px-1.5 py-0.2 rounded font-bold">
+                              {s.station_code}
+                            </span>
+                            {isCurrent && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1677FF] text-white">
+                                {t('next_stop')}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <div className="font-mono font-bold text-xs text-slate-900">
+                            {isCompleted
+                              ? t('departed')
+                              : `ETA ${formatTime12h(s.predicted_arrival || s.scheduled_arrival)}`}
+                          </div>
+                          {!isCompleted && s.expected_delay_minutes > 0 && (
+                            <span className="text-[10px] font-mono text-amber-600 font-bold">
+                              +{s.expected_delay_minutes} {t('min')}
                             </span>
                           )}
                         </div>
-                      </div>
-
-                      <div className="text-right">
-                        <div className="font-mono font-bold text-xs text-slate-900">
-                          {isCompleted
-                            ? t('departed')
-                            : `ETA ${formatTime12h(s.predicted_arrival || s.scheduled_arrival)}`}
-                        </div>
-                        {!isCompleted && s.expected_delay_minutes > 0 && (
-                          <span className="text-[10px] font-mono text-amber-600 font-bold">
-                            +{s.expected_delay_minutes} {t('min')}
-                          </span>
-                        )}
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Passenger Station-by-Station Table */}
-        <div className="bg-white rounded-2xl border border-blue-100 p-5 sm:p-6 shadow-xl shadow-blue-950/5 flex flex-col justify-between">
-          <div>
-            <h3 className="font-display font-bold text-base text-slate-900 mb-4 flex items-center gap-2">
-              <Train className="w-4 h-4 text-[#1677FF]" /> {t('station_timetable')}
-            </h3>
-
-            <div className="overflow-x-auto rounded-xl border border-slate-200/90">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                    <th className="px-3.5 py-2.5">{t('station')}</th>
-                    <th className="px-3.5 py-2.5 text-center">{t('scheduled')}</th>
-                    <th className="px-3.5 py-2.5 text-center">{t('expected')}</th>
-                    <th className="px-3.5 py-2.5 text-center">{t('status')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {stationEtas.map((st: any, idx: number) => {
-                    const isPassed = st.is_completed;
-                    const isCurrent = st.is_current;
-                    const delayMins = st.expected_delay_minutes || 0;
-
-                    return (
-                      <tr
-                        key={idx}
-                        className={isCurrent ? 'bg-blue-50/60 font-bold' : 'hover:bg-slate-50/60'}
-                      >
-                        <td className="px-3.5 py-2.5">
-                          <div className="font-bold text-slate-900">{tStation(st.station_name)}</div>
-                          <div className="font-mono text-[10px] text-slate-500">{st.station_code}</div>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center font-mono text-slate-600">
-                          {formatTime12h(st.scheduled_arrival)}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center font-mono font-bold text-slate-900">
-                          {formatTime12h(st.predicted_arrival || st.scheduled_arrival)}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center">
-                          {isPassed ? (
-                            <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold text-[10px]">
-                              ✓ {t('departed')}
-                            </span>
-                          ) : isCurrent ? (
-                            <span className="inline-flex items-center gap-1 text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full font-bold text-[10px]">
-                              🚆 {t('next_stop')}
-                            </span>
-                          ) : delayMins > 0 ? (
-                            <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-mono font-bold text-[10px]">
-                              +{delayMins} {t('min')}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-bold text-[10px]">
-                              {t('on_time')}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                );
+              })}
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-blue-50 text-[11px] text-slate-500">
-            {t('platform_notice')}
+          {/* Passenger Station-by-Station Table */}
+          <div className="flex flex-col justify-between">
+            <div>
+              <h4 className="font-display font-bold text-xs uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                <Train className="w-3.5 h-3.5 text-[#1677FF]" /> {t('station_timetable')}
+              </h4>
+
+              <div className="overflow-x-auto rounded-xl border border-slate-200/90">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
+                      <th className="px-3.5 py-2.5">{t('station')}</th>
+                      <th className="px-3.5 py-2.5 text-center">{t('scheduled')}</th>
+                      <th className="px-3.5 py-2.5 text-center">{t('expected')}</th>
+                      <th className="px-3.5 py-2.5 text-center">{t('status')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {stationEtas.map((st: any, idx: number) => {
+                      const isPassed = st.is_completed;
+                      const isCurrent = st.is_current;
+                      const delayMins = st.expected_delay_minutes || 0;
+
+                      return (
+                        <tr
+                          key={idx}
+                          className={isCurrent ? 'bg-blue-50/60 font-bold' : 'hover:bg-slate-50/60'}
+                        >
+                          <td className="px-3.5 py-2.5">
+                            <div className="font-bold text-slate-900">{tStation(st.station_name)}</div>
+                            <div className="font-mono text-[10px] text-slate-500">{st.station_code}</div>
+                          </td>
+                          <td className="px-3.5 py-2.5 text-center font-mono text-slate-600">
+                            {formatTime12h(st.scheduled_arrival)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-center font-mono font-bold text-slate-900">
+                            {formatTime12h(st.predicted_arrival || st.scheduled_arrival)}
+                          </td>
+                          <td className="px-3.5 py-2.5 text-center">
+                            {isPassed ? (
+                              <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold text-[10px]">
+                                ✓ {t('departed')}
+                              </span>
+                            ) : isCurrent ? (
+                              <span className="inline-flex items-center gap-1 text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full font-bold text-[10px]">
+                                🚆 {t('next_stop')}
+                              </span>
+                            ) : delayMins > 0 ? (
+                              <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full font-mono font-bold text-[10px]">
+                                +{delayMins} {t('min')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full font-bold text-[10px]">
+                                {t('on_time')}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-blue-50 text-[11px] text-slate-500">
+              {t('platform_notice')}
+            </div>
           </div>
         </div>
       </div>

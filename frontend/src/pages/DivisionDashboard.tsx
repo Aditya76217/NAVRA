@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getDivision } from '../services/api';
+import { fetchSupabaseDivision } from '../services/supabaseDataService';
 import { DivisionDashboardData, TrainListItem } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -38,15 +39,20 @@ export default function DivisionDashboard() {
       setData(res);
     } catch (err: any) {
       console.warn('Division load error:', err);
-      const errDetail = err?.data?.detail;
-      setErrorInfo({
-        status: err.status || 403,
-        message: typeof errDetail === 'string' ? errDetail : errDetail?.message || err.message || 'Access Restricted',
-        divisionName: errDetail?.division_name,
-        divisionCode: errDetail?.division_code,
-        requiredLogin: errDetail?.required_login,
-      });
-      setData(null);
+      if (role === 'ADMIN') {
+        const fallback = await fetchSupabaseDivision(divisionId);
+        setData(fallback);
+      } else {
+        const errDetail = err?.data?.detail;
+        setErrorInfo({
+          status: err.status || 403,
+          message: typeof errDetail === 'string' ? errDetail : errDetail?.message || err.message || 'Access Restricted',
+          divisionName: errDetail?.division_name,
+          divisionCode: errDetail?.division_code,
+          requiredLogin: errDetail?.required_login,
+        });
+        setData(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -54,7 +60,7 @@ export default function DivisionDashboard() {
 
   useEffect(() => {
     loadDivisionData();
-  }, [divisionId, user]);
+  }, [divisionId, user, role]);
 
   const handleQuickLogin = async (accountKey: string) => {
     setIsSwitching(true);
@@ -89,8 +95,8 @@ export default function DivisionDashboard() {
     );
   }
 
-  // 403 Forbidden / Access Restricted View
-  if (errorInfo) {
+  // 403 Forbidden / Access Restricted View (Never restrict ADMIN)
+  if (errorInfo && role !== 'ADMIN') {
     const targetDivisionName = errorInfo.divisionName || `${divisionId.toUpperCase()} Division`;
     const targetCode = errorInfo.divisionCode || divisionId.toUpperCase();
     const suggestedAccount = errorInfo.requiredLogin || `${divisionId.toLowerCase()}.division`;

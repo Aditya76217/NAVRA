@@ -87,8 +87,6 @@ export default function OperationsLayout() {
           { path: '/operations/zone/ncr', label: 'Zone Control', icon: Monitor },
           { path: '/operations/division/pryj', label: 'Division Control', icon: Landmark },
           { path: '/operations/corridor', label: 'Corridor Monitor', icon: Layers },
-          { path: '/operations/incidents', label: 'Incidents & PSR', icon: ShieldAlert },
-          { path: '/operations/model-performance', label: 'ML Metrics', icon: BarChart3 },
         ];
     }
   };
@@ -199,8 +197,8 @@ export default function OperationsLayout() {
                 <span>{currentTime || 'IST Live'}</span>
               </div>
 
-              {/* Notification Center */}
-              <NotificationCenter />
+              {/* Notification Center (Hidden for Board Admin) */}
+              {role !== 'ADMIN' && <NotificationCenter />}
 
               {/* User Menu / Sign Out */}
               <div className="relative">

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getZone, getZones } from '../services/api';
+import { fetchSupabaseZone } from '../services/supabaseDataService';
 import { ZoneDashboardData, RailwayZone, RailwayDivision, TrainListItem } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -42,15 +43,20 @@ export default function ZoneDashboard() {
       setAllZones(zonesRes.zones || []);
     } catch (err: any) {
       console.warn('Zone load error:', err);
-      const errDetail = err?.data?.detail;
-      setErrorInfo({
-        status: err.status || 403,
-        message: typeof errDetail === 'string' ? errDetail : errDetail?.message || err.message || 'Access Restricted',
-        zoneName: errDetail?.zone_name,
-        zoneCode: errDetail?.zone_code,
-        requiredLogin: errDetail?.required_login,
-      });
-      setData(null);
+      if (role === 'ADMIN') {
+        const fallbackData = await fetchSupabaseZone(zoneId);
+        setData(fallbackData);
+      } else {
+        const errDetail = err?.data?.detail;
+        setErrorInfo({
+          status: err.status || 403,
+          message: typeof errDetail === 'string' ? errDetail : errDetail?.message || err.message || 'Access Restricted',
+          zoneName: errDetail?.zone_name,
+          zoneCode: errDetail?.zone_code,
+          requiredLogin: errDetail?.required_login,
+        });
+        setData(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -58,7 +64,7 @@ export default function ZoneDashboard() {
 
   useEffect(() => {
     loadZoneData();
-  }, [zoneId, user]);
+  }, [zoneId, user, role]);
 
   const handleQuickLogin = async (accountKey: string) => {
     setIsSwitching(true);
@@ -89,8 +95,8 @@ export default function ZoneDashboard() {
     );
   }
 
-  // 403 Forbidden / Access Restricted View
-  if (errorInfo) {
+  // 403 Forbidden / Access Restricted View (Never restrict ADMIN)
+  if (errorInfo && role !== 'ADMIN') {
     const targetZoneName = errorInfo.zoneName || `${zoneId.toUpperCase()} Zone`;
     const targetCode = errorInfo.zoneCode || zoneId.toUpperCase();
     const suggestedAccount = errorInfo.requiredLogin || `${zoneId.toLowerCase()}.zone`;
