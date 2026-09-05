@@ -252,7 +252,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     {
       username: 'admin',
       email: 'admin@railpulse.in',
-      name: 'Vikramaditya Roy (Board Admin)',
+      name: 'Board Admin',
       role: 'ADMIN',
       avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
       description: 'Super Admin: All Indian Railways Zones and Divisions authorized. Complete operational & ML fleet control.',

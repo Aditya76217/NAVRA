@@ -76,8 +76,13 @@ export default function OperationsLogin() {
     }
   };
 
+  // The main operations portal login exposes ONLY the higher-level access profiles:
+  // - NCR Zone Controller
+  // - NR Zone Controller
+  // - Board Admin
+  // (Division Controller roles and authorization remain intact internally in backend and AuthContext)
   const operationalAccounts = demoUsers.filter(
-    (u) => u.role !== 'PASSENGER' && !u.role.includes('STATION_MASTER') && !u.username.includes('station')
+    (u) => u.role === 'ZONE_CONTROLLER' || u.role === 'ADMIN'
   );
 
   return (
@@ -177,37 +182,45 @@ export default function OperationsLogin() {
 
               {/* Tab 1: Authorized Staff Quick Fill */}
               {activeTab === 'quick' && (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <div className="text-xs text-slate-500 mb-2 font-medium">
-                    Select an authorized operational profile to authenticate:
+                    Select an authorized higher-level operational profile to authenticate:
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {operationalAccounts.map((acc) => (
-                      <button
-                        key={acc.username}
-                        type="button"
-                        onClick={() => handleSelectAccount(acc)}
-                        disabled={isLoading}
-                        className="text-left p-3.5 rounded-2xl bg-blue-50/50 hover:bg-blue-50 border border-blue-100 hover:border-[#1677FF] transition-all group flex flex-col justify-between shadow-2xs"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[10px] font-mono font-bold text-blue-800 bg-white px-2 py-0.5 rounded border border-blue-200">
-                              {acc.role.replace(/_/g, ' ')}
-                            </span>
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1677FF] group-hover:translate-x-0.5 transition-all" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {operationalAccounts.map((acc) => {
+                      const isFullWidth = acc.role === 'ADMIN';
+                      return (
+                        <button
+                          key={acc.username}
+                          type="button"
+                          onClick={() => handleSelectAccount(acc)}
+                          disabled={isLoading}
+                          className={`text-left p-4 rounded-2xl bg-blue-50/50 hover:bg-blue-50/90 border border-blue-100 hover:border-[#1677FF] transition-all group flex flex-col justify-between shadow-2xs ${
+                            isFullWidth
+                              ? 'sm:col-span-2 bg-gradient-to-r from-blue-50/70 via-indigo-50/40 to-blue-50/70 border-indigo-100 hover:border-[#1677FF]'
+                              : ''
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-[10px] font-mono font-bold text-blue-800 bg-white px-2.5 py-0.5 rounded-full border border-blue-200">
+                                {acc.role === 'ADMIN' ? 'BOARD ADMIN' : 'ZONE CONTROLLER'}
+                              </span>
+                              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#1677FF] group-hover:translate-x-0.5 transition-all" />
+                            </div>
+                            <div className="font-bold text-sm text-slate-900 group-hover:text-[#1677FF] transition-colors">
+                              {acc.name}
+                            </div>
+                            <div className="text-[11px] text-slate-500 font-mono mt-1">
+                              {acc.zone_id
+                                ? `Zone: ${acc.zone_id.toUpperCase()} • Higher-Level Regional Control`
+                                : 'All Zones & Constituent Divisions Oversight'}
+                            </div>
                           </div>
-                          <div className="font-bold text-xs text-slate-900 group-hover:text-[#1677FF] transition-colors">
-                            {acc.name}
-                          </div>
-                          <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                            {acc.division_id ? `Div: ${acc.division_id.toUpperCase()} • ` : ''}
-                            {acc.zone_id ? `Zone: ${acc.zone_id.toUpperCase()}` : 'All Zones'}
-                          </div>
-                        </div>
-                      </button>
-                    ))}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -227,7 +240,7 @@ export default function OperationsLogin() {
                         type="text"
                         value={usernameOrEmail}
                         onChange={(e) => setUsernameOrEmail(e.target.value)}
-                        placeholder="e.g. prayagraj.division or admin@navra.in"
+                        placeholder="e.g. ncr.zone or admin@navra.in"
                         required
                         className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 text-xs focus:outline-none focus:border-[#1677FF] focus:bg-white transition-colors font-mono"
                       />
