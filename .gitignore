@@ -29,12 +29,15 @@ data/processed/
 !frontend/package.json
 !package-lock.json
 !frontend/package-lock.json
+!mobile/package-lock.json
 !tsconfig.json
 !frontend/tsconfig.json
+!mobile/tsconfig.json
 !vite.config.ts
 !tailwind.config.js
 !postcss.config.js
 !app.json
+!mobile/app.json
 !vercel.json
 !frontend/vercel.json
 
